@@ -5,6 +5,35 @@ Gerado pela skill `setup-inicial:relatorio-didatico`.
 
 <!-- novas entradas abaixo desta linha -->
 
+## 2026-11-26 · Onda 4: página montada no visual Fiat
+
+### ✅ O que foi feito
+- **Página nova montada** na ordem combinada, com o código antigo e os depoimentos fictícios removidos.
+- **Nome conferido na tela**: a pessoa é avisada antes de enviar um nome que seria recusado.
+- Ainda não publicado: o site no ar não mudou.
+
+### 🧪 Como foi testado
+- 63 testes novos de unidade e 21 testes no navegador (E2E); suíte: 679 de unidade e 21 E2E passando, 0 falhando.
+- Caminho completo coberto: escolher modelo, simular, ver a parcela, enviar contato (envio simulado) e o caso de falha.
+- Sem rolagem horizontal em 375, 768, 1024, 1280 e 1536 de largura. Tipos, lint e build passaram.
+- Capturas comparadas com as imagens do cliente.
+
+### 🔒 Segurança
+- Os testes nunca enviam WhatsApp de verdade. Revisão final de código e de segurança em andamento.
+
+### 🤖 Quem fez
+| Tarefa | Agente | Modelo | Observação |
+|---|---|---|---|
+| T10 | executor | sonnet | de primeira |
+| T12 | executor | sonnet | de primeira |
+
+### 📦 Commits
+- `6725dc5` fix: valida o nome na tela com a mesma regra do servidor (T12)
+- `636d415` feat: monta a página no visual Fiat, remove código antigo e testa o fluxo (T10)
+
+### ➡️ Próximos passos
+- Aplicar o que as revisões finais apontarem e gerar o link de prévia.
+
 ## 2026-11-26 · Onda 3: simulador, formulário e correções de segurança
 
 ### ✅ O que foi feito

@@ -5,6 +5,30 @@ Gerado pela skill `setup-inicial:relatorio-didatico`.
 
 <!-- novas entradas abaixo desta linha -->
 
+## 2026-11-26 · Onda 0: atualização de segurança
+
+### ✅ O que foi feito
+- **Next atualizado (16.2.10 para 16.4.6)**: corrige as falhas conhecidas da base do site. Só passa a valer no site no ar depois da próxima publicação.
+
+### 🧪 Como foi testado
+- Nenhum teste novo; suíte completa: 1 passando, 0 falhando (só confirma o ambiente).
+- Montagem do site (build) e checagem de tipos passaram. O agente também abriu o site localmente e conferiu a página, uma imagem e a recusa de um formulário vazio.
+- O lint ainda aponta 1 erro antigo no simulador, que será reescrito.
+
+### 🔒 Segurança
+- `npm audit --omit=dev`: antes, 3 alertas (2 altos, 1 crítico); depois, 0.
+
+### 🤖 Quem fez
+| Tarefa | Agente | Modelo | Observação |
+|---|---|---|---|
+| T0 | executor | sonnet | de primeira |
+
+### 📦 Commits
+- `b193c31` fix: atualiza Next para 16.4.6 e corrige falhas de segurança (T0)
+
+### ➡️ Próximos passos
+- Onda 1: tema (T1), imagens das referências (T2) e tabela oficial (T3).
+
 ## 2026-11-26 · Plano do visual Fiat aprovado
 
 ### ✅ O que foi feito

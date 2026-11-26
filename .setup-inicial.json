@@ -1,0 +1,4 @@
+{
+  "comandoTeste": "npm test",
+  "bloquearCommit": true
+}

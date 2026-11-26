@@ -48,3 +48,8 @@ next-env.d.ts
 
 # imagens brutas de origem (processadas em public/brands)
 assets-source/
+
+# testes
+test-results/
+playwright-report/
+.DS_Store

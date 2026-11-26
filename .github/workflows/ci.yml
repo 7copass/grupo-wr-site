@@ -1,0 +1,29 @@
+# CI do setup-inicial: roda os mesmos testes do hook local em cada push/PR.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Instalar e testar
+        run: |
+          npm ci
+          npm run lint --if-present
+          npm run typecheck --if-present
+          npm test
+      - name: E2E
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e

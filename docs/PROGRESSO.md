@@ -5,6 +5,37 @@ Gerado pela skill `setup-inicial:relatorio-didatico`.
 
 <!-- novas entradas abaixo desta linha -->
 
+## 2026-11-26 · Onda 1: tema, fotos e tabela
+
+### ✅ O que foi feito
+- **Tabela oficial Fiat**: as parcelas de Automóvel e Pesado agora são exatamente as que o cliente enviou.
+- **Tema novo**: cores, fonte, botões e faixas vermelhas prontos para as seções (ainda não montadas no visual novo).
+- **Fotos dos carros**: 7 recortes das referências, sem texto da interface.
+
+### 🧪 Como foi testado
+- 154 testes novos (unidade); suíte completa: 155 passando, 0 falhando. Checagem de tipos e build passaram.
+- Tabela conferida de novo pela sessão principal contra a spec: 23 linhas de automóvel e 45 de pesado, sem divergência.
+- Os recortes foram conferidos visualmente.
+
+### 🔒 Segurança
+- Nada sensível nesta onda.
+
+### 🤖 Quem fez
+| Tarefa | Agente | Modelo | Observação |
+|---|---|---|---|
+| T1 | executor | sonnet | de primeira |
+| T2 | executor | sonnet | de primeira; reextraiu o zip porque a pasta temporária havia sumido |
+| T3 | executor-rapido | haiku | de primeira |
+
+### 📦 Commits
+- `1a3ba26` feat: tabela oficial Fiat de parcelas (T3)
+- `dc639ff` feat: tema claro e escuro e peças base do visual Fiat (T1)
+- `6b5899e` feat: fotos recortadas das referências (T2)
+
+### ➡️ Próximos passos
+- Onda 2: contatos (T4), cabeçalho (T5), topo e modelos (T6), como funciona e clientes (T8), seções extras (T9a).
+- Pendente do cliente: confirmar R$ 55.000 em 100x (550,42 ou 500,42).
+
 ## 2026-11-26 · Onda 0: atualização de segurança
 
 ### ✅ O que foi feito

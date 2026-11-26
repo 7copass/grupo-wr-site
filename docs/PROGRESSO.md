@@ -5,6 +5,44 @@ Gerado pela skill `setup-inicial:relatorio-didatico`.
 
 <!-- novas entradas abaixo desta linha -->
 
+## 2026-11-26 · Onda 2: seções do visual novo e envio de contatos
+
+### ✅ O que foi feito
+- **Cabeçalho, topo e modelos**: marca "Grupo WR | Fiat Consórcios", menu Consórcios, foto da Strada e cards de Strada, Pulse e Mobi.
+- **Como funciona e Clientes**: como nas referências; clientes aparecem como espaços reservados, sem depoimento inventado.
+- **Vantagens, Sobre, Marcas e Dúvidas**: redesenhadas, com os mesmos textos.
+- **Contatos**: a mensagem no WhatsApp passa a levar modelo, crédito, prazo e parcela, e o site sabe quando o envio falha.
+- As seções novas ainda não estão todas montadas na página (isso é a T10).
+
+### 🧪 Como foi testado
+- 247 testes novos (unidade e da API, sem envio real); suíte completa: 402 passando, 0 falhando em 3 rodadas seguidas.
+- Uma rodada anterior mostrou 1 falha enquanto um agente ainda editava arquivos; não se repetiu.
+- Checagem de tipos e build passaram. O lint ainda aponta 1 erro no simulador antigo, que será reescrito.
+
+### 🔒 Segurança
+- API de contatos: limite de tamanho, validação de campos, texto do visitante sem quebras de linha, token fora dos logs, sem seguir redirecionamentos. Revisão independente ainda pendente.
+- **Em aberto**: não há limite de envios nem proteção contra robôs em `/api/lead`.
+
+### 🤖 Quem fez
+| Tarefa | Agente | Modelo | Observação |
+|---|---|---|---|
+| T4 | executor | sonnet | segunda passada para e-mail com `_` e redirecionamento |
+| T5 | executor | sonnet | de primeira |
+| T6 | executor | sonnet | de primeira |
+| T8 | executor | sonnet | de primeira |
+| T9a | executor | sonnet | de primeira |
+
+### 📦 Commits
+- `b68c6af` feat: contatos com simulação, validação e aviso de entrega (T4)
+- `09c8458` feat: cabeçalho Grupo WR e Fiat Consórcios com menu (T5)
+- `4672516` feat: topo com a Strada e escolha de modelos (T6)
+- `fc9229b` feat: como funciona e clientes no visual novo (T8)
+- `68aec59` style: vantagens, sobre, marcas e dúvidas no visual novo (T9a)
+
+### ➡️ Próximos passos
+- Onda 3: simulador (T7) e formulário, rodapé e pop-up (T9b); revisão de segurança da API.
+- Pendente do cliente: confirmar textos das seções Vantagens, Sobre e Dúvidas (carência, FGTS, formas de pagamento, números).
+
 ## 2026-11-26 · Onda 1: tema, fotos e tabela
 
 ### ✅ O que foi feito

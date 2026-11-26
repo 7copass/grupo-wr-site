@@ -5,6 +5,32 @@ Gerado pela skill `setup-inicial:relatorio-didatico`.
 
 <!-- novas entradas abaixo desta linha -->
 
+## 2026-11-26 · Publicação do visual Fiat
+
+### ✅ O que foi feito
+- **Site novo no ar**: o visual Fiat foi publicado a pedido do cliente (`main` em `781dd04`), junto com a atualização de segurança do Next.
+- **E-mail do rodapé**: deixou de quebrar em duas linhas em telas de 1024px.
+
+### 🧪 Como foi testado
+- Antes de publicar: 789 testes de unidade e 25 E2E passando no computador local.
+- O CI do GitHub (Linux) apontou 1 falha em 25 no rodapé; a falha foi reproduzida em um teste, corrigida, e os 789 de unidade e 25 E2E passaram.
+- Conferido que o endereço oficial já responde com a página nova.
+- **Não testado**: o envio real de WhatsApp em produção.
+
+### 🔒 Segurança
+- Nenhum segredo nos commits. A correção das falhas do Next passou a valer no site no ar.
+
+### 🤖 Quem fez
+| Tarefa | Agente | Modelo | Observação |
+|---|---|---|---|
+| Publicação e correção do rodapé | sessão principal | Sonnet 5.5 | ajuste trivial |
+
+### 📦 Commits
+- `777820b` fix: e-mail do rodapé não quebra em duas linhas em 1024px
+
+### ➡️ Próximos passos
+- Confirmar um envio real pelo formulário; textos e valor de R$ 55.000 com o cliente; páginas de privacidade; regra no Firewall.
+
 ## 2026-11-26 · Fechamento: correções das revisões finais
 
 ### ✅ O que foi feito

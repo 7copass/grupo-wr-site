@@ -408,6 +408,309 @@ describe("POST /api/lead: corpo da requisição", () => {
   });
 });
 
+describe("POST /api/lead: envio cruzado entre sites", () => {
+  const corpo = JSON.stringify(valido);
+  const proprio = {
+    host: "grupowr.test",
+    origin: "https://grupowr.test",
+    "sec-fetch-site": "same-origin",
+  };
+
+  async function barrado(req: Request, status: number, error: string) {
+    const res = await POST(req);
+    expect(res.status).toBe(status);
+    expect(await res.json()).toEqual({ ok: false, error });
+    // barrado antes de ler o corpo
+    expect(req.bodyUsed).toBe(false);
+    expect(fetchFalso).not.toHaveBeenCalled();
+  }
+
+  async function liberado(headers: Record<string, string>) {
+    const res = await POST(requisicaoBruta(corpo, headers));
+    expect(res.status).toBe(200);
+    expect(fetchFalso).toHaveBeenCalledTimes(1);
+  }
+
+  it.each([
+    "text/plain",
+    "text/plain;charset=UTF-8",
+    "text/plain; application/json",
+    "application/x-www-form-urlencoded",
+    "multipart/form-data; boundary=x",
+    "text/json",
+    "",
+  ])("responde 415 para content-type %j", async (tipo) => {
+    await barrado(
+      requisicaoBruta(corpo, { "Content-Type": tipo }),
+      415,
+      "unsupported_media_type",
+    );
+  });
+
+  it("responde 415 sem content-type", async () => {
+    const req = new Request("http://localhost/api/lead", {
+      method: "POST",
+      body: new TextEncoder().encode(corpo),
+    });
+    expect(req.headers.get("content-type")).toBeNull();
+    await barrado(req, 415, "unsupported_media_type");
+  });
+
+  it.each(["application/json; charset=utf-8", "Application/JSON"])(
+    "aceita o content-type %s",
+    async (tipo) => {
+      await liberado({ "Content-Type": tipo });
+    },
+  );
+
+  it("aceita o formulário do próprio site", async () => {
+    await liberado(proprio);
+  });
+
+  it.each(["cross-site", "same-site", "none", ""])(
+    "responde 403 para sec-fetch-site %j",
+    async (valor) => {
+      await barrado(
+        requisicaoBruta(corpo, { ...proprio, "sec-fetch-site": valor }),
+        403,
+        "forbidden_origin",
+      );
+    },
+  );
+
+  it.each([
+    "https://golpe.test",
+    "https://sub.grupowr.test",
+    "https://grupowr.test.golpe.test",
+    "https://grupowr.test:8443",
+    "https://grupowr.test@golpe.test",
+    "null",
+    "",
+    "grupowr.test",
+    "https://grupowr.test, https://golpe.test",
+  ])("responde 403 para origin %j", async (origin) => {
+    await barrado(
+      requisicaoBruta(corpo, { host: "grupowr.test", origin }),
+      403,
+      "forbidden_origin",
+    );
+  });
+
+  it("responde 403 quando há origin mas não há host para comparar", async () => {
+    await barrado(
+      requisicaoBruta(corpo, { origin: "https://grupowr.test" }),
+      403,
+      "forbidden_origin",
+    );
+  });
+
+  it.each([
+    ["http://localhost:3000", "localhost:3000"],
+    ["https://site-git-previa-time.vercel.app", "site-git-previa-time.vercel.app"],
+    ["https://grupowr.test", "GrupoWR.test"],
+  ])("aceita origin %s com host %s", async (origin, host) => {
+    await liberado({ origin, host });
+  });
+
+  it.each(["grupowr.test", "grupowr.test, proxy.interno"])(
+    "aceita origin igual ao x-forwarded-host %j",
+    async (encaminhado) => {
+      await liberado({
+        origin: "https://grupowr.test",
+        host: "interno.test",
+        "x-forwarded-host": encaminhado,
+      });
+    },
+  );
+
+  it("responde 403 quando o origin não bate com host nem x-forwarded-host", async () => {
+    await barrado(
+      requisicaoBruta(corpo, {
+        origin: "https://golpe.test",
+        host: "grupowr.test",
+        "x-forwarded-host": "grupowr.test",
+      }),
+      403,
+      "forbidden_origin",
+    );
+  });
+});
+
+describe("POST /api/lead: limite por IP", () => {
+  const INICIO = Date.parse("2026-11-26T12:00:00Z");
+  const OK = { status: 200, json: { ok: true, entregue: true } };
+  const LIMITADO = { status: 429, json: { ok: false, error: "rate_limited" } };
+  let rota: typeof POST;
+
+  // módulo novo a cada teste: o contador em memória não vaza entre testes
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(INICIO);
+    vi.resetModules();
+    ({ POST: rota } = await import("@/app/api/lead/route"));
+  });
+
+  const noInstante = (ms: number) => vi.setSystemTime(INICIO + ms);
+
+  async function de(
+    headers: Record<string, string>,
+    corpo: string = JSON.stringify(valido),
+  ) {
+    const res = await rota(requisicaoBruta(corpo, headers));
+    return { status: res.status, json: await res.json() };
+  }
+
+  const doIp = (ip: string) => de({ "x-real-ip": ip });
+
+  async function vezes(n: number, ip: string) {
+    for (let i = 0; i < n; i++) expect(await doIp(ip)).toEqual(OK);
+  }
+
+  it("aceita 5 envios e responde 429 no sexto, sem chamar a API", async () => {
+    await vezes(5, "203.0.113.1");
+    expect(await doIp("203.0.113.1")).toEqual(LIMITADO);
+    expect(fetchFalso).toHaveBeenCalledTimes(5);
+  });
+
+  it("conta cada IP separadamente", async () => {
+    await vezes(5, "203.0.113.1");
+    await vezes(5, "203.0.113.2");
+    expect(await doIp("203.0.113.1")).toEqual(LIMITADO);
+  });
+
+  it("segura envios simultâneos", async () => {
+    const respostas = await Promise.all(
+      Array.from({ length: 12 }, () => doIp("203.0.113.1")),
+    );
+    expect(respostas.filter((r) => r.status === 200)).toHaveLength(5);
+    expect(respostas.filter((r) => r.status === 429)).toHaveLength(7);
+    expect(fetchFalso).toHaveBeenCalledTimes(5);
+  });
+
+  it("conta também os envios que a API externa não entregou", async () => {
+    fetchFalso.mockImplementation(async () =>
+      respostaDaApi({ success: false }),
+    );
+    for (let i = 0; i < 5; i++) {
+      expect((await doIp("203.0.113.1")).status).toBe(200);
+    }
+    expect(await doIp("203.0.113.1")).toEqual(LIMITADO);
+  });
+
+  it("libera de novo 60 s depois", async () => {
+    await vezes(5, "203.0.113.1");
+    noInstante(59_999);
+    expect(await doIp("203.0.113.1")).toEqual(LIMITADO);
+    noInstante(60_000);
+    await vezes(5, "203.0.113.1");
+    expect(await doIp("203.0.113.1")).toEqual(LIMITADO);
+  });
+
+  it("usa janela deslizante e não conta as recusas", async () => {
+    await vezes(3, "203.0.113.1");
+    noInstante(30_000);
+    await vezes(2, "203.0.113.1");
+    noInstante(59_000);
+    for (let i = 0; i < 10; i++) {
+      expect(await doIp("203.0.113.1")).toEqual(LIMITADO);
+    }
+    noInstante(60_000);
+    await vezes(3, "203.0.113.1");
+    expect(await doIp("203.0.113.1")).toEqual(LIMITADO);
+    noInstante(90_000);
+    await vezes(2, "203.0.113.1");
+  });
+
+  it("não conta requisições recusadas antes do envio", async () => {
+    const ip = { "x-real-ip": "203.0.113.1" };
+    for (let i = 0; i < 6; i++) {
+      expect((await de(ip, "{")).status).toBe(400);
+      expect((await de(ip, "null")).status).toBe(422);
+      expect(
+        (await de(ip, JSON.stringify({ ...valido, nome: "golpe.com" }))).status,
+      ).toBe(422);
+      expect((await de({ ...ip, origin: "null" })).status).toBe(403);
+      expect((await de({ ...ip, "Content-Type": "text/plain" })).status).toBe(
+        415,
+      );
+    }
+    await vezes(5, "203.0.113.1");
+  });
+
+  it("usa o primeiro IP do x-forwarded-for quando não há x-real-ip", async () => {
+    for (let i = 0; i < 5; i++) {
+      await de({ "x-forwarded-for": ` 203.0.113.9 , 10.0.0.${i}` });
+    }
+    expect(await de({ "x-forwarded-for": "203.0.113.9" })).toEqual(LIMITADO);
+    expect(
+      await de({ "x-forwarded-for": "203.0.113.10, 203.0.113.9" }),
+    ).toEqual(OK);
+  });
+
+  it("prefere o x-real-ip ao x-forwarded-for", async () => {
+    for (let i = 0; i < 5; i++) {
+      await de({
+        "x-real-ip": "203.0.113.1",
+        "x-forwarded-for": `198.51.100.${i}`,
+      });
+    }
+    expect(await doIp("203.0.113.1")).toEqual(LIMITADO);
+  });
+
+  const semIp: [string, Record<string, string>][] = [
+    ["sem cabeçalho de IP", {}],
+    ["com cabeçalhos vazios", { "x-real-ip": "", "x-forwarded-for": " , " }],
+  ];
+
+  it.each(semIp)("não limita requisição %s", async (_caso, headers) => {
+    for (let i = 0; i < 8; i++) expect(await de(headers)).toEqual(OK);
+  });
+
+  // captura o Map interno do limite pela primeira gravação de um IP
+  async function mapaDoLimite() {
+    const gravar = vi.spyOn(Map.prototype, "set");
+    await doIp("203.0.113.1");
+    const i = gravar.mock.calls.findIndex(([k]) => k === "203.0.113.1");
+    const mapa = gravar.mock.contexts[i] as Map<string, unknown>;
+    gravar.mockRestore();
+    return mapa;
+  }
+
+  it("remove do Map as entradas vencidas e mantém as ativas", async () => {
+    const mapa = await mapaDoLimite();
+    await doIp("203.0.113.2");
+    noInstante(30_000);
+    await doIp("203.0.113.3");
+    await doIp("203.0.113.1");
+    noInstante(60_000);
+    await doIp("203.0.113.4");
+
+    expect([...mapa.keys()].sort()).toEqual([
+      "203.0.113.1",
+      "203.0.113.3",
+      "203.0.113.4",
+    ]);
+  });
+
+  it("limita o Map a 1000 IPs, descartando o parado há mais tempo", async () => {
+    const mapa = await mapaDoLimite();
+    await doIp("203.0.113.2");
+    // o primeiro volta a enviar: passa a ser o mais recente
+    await doIp("203.0.113.1");
+    for (let i = 0; i < 999; i++) await doIp(`ip-${i}`);
+
+    expect(mapa.size).toBe(1000);
+    expect(mapa.has("203.0.113.1")).toBe(true);
+    expect(mapa.has("203.0.113.2")).toBe(false);
+  });
+
+  it("não guarda chaves gigantes vindas do cabeçalho", async () => {
+    const mapa = await mapaDoLimite();
+    await doIp("9".repeat(5000));
+    expect(Math.max(...[...mapa.keys()].map((k) => k.length))).toBe(64);
+  });
+});
+
 describe("POST /api/lead: validação", () => {
   async function recusa(corpo: unknown, error: string) {
     const r = await enviar(corpo);
@@ -436,6 +739,58 @@ describe("POST /api/lead: validação", () => {
 
   it("recusa nome que só tem marcadores e quebras de linha", async () => {
     await recusa({ ...valido, nome: "**\n__~~``  a " }, "invalid_nome");
+  });
+
+  it.each([
+    "João D'Ávila",
+    "Maria D\u2019Ávila",
+    "Ana-Clara dos Santos",
+    "J. Silva",
+    "J.Silva",
+    "Maria S.Souza",
+    "M.A.Silva",
+    "Silva Jr.",
+    "Dr. João",
+    "Zoë Gonçalves",
+    "Jose\u0301 da Silva",
+    "Владимир",
+  ])("aceita o nome %s", async (nome) => {
+    const linhas = await mensagemDe({ nome });
+    expect(linha(linhas, "Nome")).toBe(`👤 *Nome:* ${nome}`);
+  });
+
+  it.each([
+    "Maria 2",
+    "Ana 💵",
+    "Ana: promoção",
+    "Maria, Silva",
+    "Ana (mãe)",
+    "Ana + Bia",
+    "Ana \u2018Bia\u2019",
+    "http://golpe.test",
+    "golpe.test/premio",
+    "ana@golpe.test",
+    "www\uff0egolpe\uff0ecom",
+    "[LEAD] falso",
+  ])("recusa o nome com caractere fora de nomes: %j", async (nome) => {
+    await recusa({ ...valido, nome }, "invalid_nome");
+  });
+
+  it.each([
+    "golpe.com",
+    "golpe.com.",
+    "www.golpe.com.br",
+    "Acesse golpe.com agora",
+    "ex.co",
+    "www.x.co",
+    "meu-golpe.com",
+    "go-x.com",
+    "premio.рф",
+    "gol\u200bpe.com",
+    "gol*pe.c_om",
+    "Maria.Souza",
+  ])("recusa o nome que parece endereço de site: %j", async (nome) => {
+    await recusa({ ...valido, nome }, "invalid_nome");
   });
 
   it("aceita nome de 2 a 80 caracteres e recusa 81", async () => {
@@ -507,22 +862,29 @@ describe("POST /api/lead: validação", () => {
   });
 
   it.each([
-    ["joao_silva@exemplo", "joaosilva@exemplo"],
-    ["joao_silva @exemplo.com", "joaosilva @exemplo.com"],
-    ["joao_silva@ex_emplo.com", "joaosilva@exemplo.com"],
-    ["joao_silva@exemplo.c", "joaosilva@exemplo.c"],
-    ["joao_silva@@exemplo.com", "joaosilva@@exemplo.com"],
-    ["*joao_silva@exemplo.com*", "joaosilva@exemplo.com"],
-    ["joao~_`silva*@exemplo.com", "joaosilva@exemplo.com"],
-    ["joao_silva@exemplo.com_", "joaosilva@exemplo.com"],
-    ["joao_silva@exemplo.com\n_falso_", "joaosilva@exemplo.com falso"],
-    ["joao_silva\n@exemplo.com", "joaosilva @exemplo.com"],
+    "joao_silva@exemplo",
+    "joao_silva @exemplo.com",
+    "joao_silva@ex_emplo.com",
+    "joao_silva@exemplo.c",
+    "joao_silva@@exemplo.com",
+    "*joao_silva@exemplo.com*",
+    "joao~_`silva*@exemplo.com",
+    "joao_silva@exemplo.com_",
+    "joao_silva@exemplo.com\n_falso_",
+    "joao_silva\n@exemplo.com",
+    "http://golpe.test",
+    "clique em www.golpe.test",
+    "golpe.test",
+    "joao@golpe.test/premio",
+    "<joao@exemplo.com>",
+    "joao@exemplo.com, maria@exemplo.com",
   ])(
-    "saneia por completo o e-mail fora do formato %j",
-    async (email, esperado) => {
+    "descarta o e-mail fora do formato %j e mantém o contato",
+    async (email) => {
       const linhas = await mensagemDe({ email });
-      expect(linha(linhas, "E-mail")).toBe(`📧 *E-mail:* ${esperado}`);
-      expect(linhas).toHaveLength(8);
+      expect(linha(linhas, "E-mail")).toBeUndefined();
+      expect(linhas).toHaveLength(7);
+      expect(linhas.join("\n")).not.toMatch(/joao|golpe|exemplo/);
     },
   );
 
@@ -533,8 +895,8 @@ describe("POST /api/lead: validação", () => {
   });
 
   it("mantém a remoção do `_` fora do e-mail", async () => {
-    const linhas = await mensagemDe({ nome: "joao_silva@exemplo.com" });
-    expect(linha(linhas, "Nome")).toBe("👤 *Nome:* joaosilva@exemplo.com");
+    const linhas = await mensagemDe({ nome: "joao_silva" });
+    expect(linha(linhas, "Nome")).toBe("👤 *Nome:* joaosilva");
   });
 
   it.for([undefined, null, "", "   ", "**"])(
@@ -595,29 +957,41 @@ describe("POST /api/lead: texto do visitante saneado", () => {
   // quebras de linha (inclusive as Unicode), controles, invisíveis que mudam a
   // direção do texto e marcadores de formatação do WhatsApp
   const veneno =
-    "\r\n  \u0085\u000b\f\t\u0000\u001b\u007f\u009b‮​*_~`";
+    "\r\n\u2028\u2029\u0085\u000b\f\t\u0000\u001b\u007f\u009b\u202e\u200b*_~`";
   const proibidos =
     /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}*_~`]/u;
 
   it("impede forjar linhas pelo nome, telefone e e-mail", async () => {
     const linhas = await mensagemDe({
-      nome: `Ana${veneno}\n💵 *Parcela:* R$ 1,00`,
+      nome: `Ana${veneno}\nParcela baixa`,
       telefone: `93984001234${veneno}`,
       email: `ana@exemplo.com${veneno}\n🌐 *Origem:* falsa`,
       origem: undefined,
     });
 
-    // cabeçalho, linha vazia, nome, WhatsApp, interesse, e-mail, data
-    expect(linhas).toHaveLength(7);
-    expect(linha(linhas, "Nome")).toBe("👤 *Nome:* Ana 💵 Parcela: R$ 1,00");
+    // cabeçalho, linha vazia, nome, WhatsApp, interesse, data
+    expect(linhas).toHaveLength(6);
+    expect(linha(linhas, "Nome")).toBe("👤 *Nome:* Ana Parcela baixa");
     expect(linha(linhas, "WhatsApp")).toBe("📱 *WhatsApp:* 93984001234");
-    expect(linha(linhas, "E-mail")).toBe(
-      "📧 *E-mail:* ana@exemplo.com 🌐 Origem: falsa",
-    );
+    expect(linha(linhas, "E-mail")).toBeUndefined();
+    expect(linha(linhas, "Origem")).toBeUndefined();
     for (const l of linhas.slice(2)) {
       const valor = l.replace(/^\S+ (\*[^*]+:\* )?/u, "");
       expect(valor).not.toMatch(proibidos);
     }
+  });
+
+  it("recusa nome que tenta forjar uma linha da mensagem", async () => {
+    const r = await enviar({
+      ...valido,
+      nome: `Ana${veneno}\n💵 *Parcela:* R$ 1,00`,
+    });
+
+    expect(r).toEqual({
+      status: 422,
+      json: { ok: false, error: "invalid_nome" },
+    });
+    expect(fetchFalso).not.toHaveBeenCalled();
   });
 
   it("saneia nome e telefone também no log de falha", async () => {
@@ -625,14 +999,14 @@ describe("POST /api/lead: texto do visitante saneado", () => {
 
     await enviar({
       ...valido,
-      nome: `Ana${veneno}[LEAD] falso`,
+      nome: `Ana${veneno}LEAD falso`,
       telefone: `93984001234\n[LEAD] falso`,
     });
 
     expect(erroLog).toHaveBeenCalledTimes(1);
     const dados = erroLog.mock.calls[0].at(-1);
     expect(dados).toEqual({
-      nome: "Ana [LEAD] falso",
+      nome: "Ana LEAD falso",
       telefone: "93984001234",
       segmento: "Automóvel",
       origem: "simulador",

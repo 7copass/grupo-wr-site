@@ -16,6 +16,7 @@ import {
   type ResultadoEnvio,
 } from "@/lib/enviar-lead";
 import { IMAGENS } from "@/lib/imagens";
+import { AVISO_NOME_INVALIDO, validarNome } from "@/lib/nome";
 import {
   EVENTO_SIMULAR,
   type Modelo,
@@ -558,7 +559,12 @@ function Contato({
 
     const nomeLimpo = nome.trim();
     const novos = {
-      nome: nomeLimpo.length < 2 ? "Informe seu nome." : undefined,
+      nome:
+        nomeLimpo.length < 2
+          ? "Informe seu nome."
+          : validarNome(nomeLimpo) === null
+            ? AVISO_NOME_INVALIDO
+            : undefined,
       telefone:
         telefone.replace(/\D/g, "").length < 10
           ? "Informe um WhatsApp com DDD."

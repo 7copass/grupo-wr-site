@@ -6,6 +6,7 @@ import {
   mascaraTelefone,
   type ResultadoEnvio,
 } from "@/lib/enviar-lead";
+import { AVISO_NOME_INVALIDO, validarNome } from "@/lib/nome";
 import { whatsappLink } from "@/lib/site";
 import { SEGMENTOS, type SegmentoId } from "@/lib/tabela";
 import {
@@ -50,7 +51,9 @@ export default function LeadForm() {
   const tituloSucesso = useRef<HTMLHeadingElement>(null);
   const id = useId();
 
-  const nomeValido = nome.trim().length >= 2;
+  const nomeValido = validarNome(nome) !== null;
+  // Preenchido, mas com algo que a API recusa: pede um aviso próprio.
+  const nomeRecusado = nome.trim().length >= 2 && !nomeValido;
   const telefoneValido = telefone.replace(/\D/g, "").length >= 10;
   const mostrarInvalido =
     estado === "invalido" && !(nomeValido && telefoneValido);
@@ -194,7 +197,9 @@ export default function LeadForm() {
             onChange={(e) => setTelefone(mascaraTelefone(e.target.value))}
             aria-invalid={mostrarInvalido && !telefoneValido}
             aria-describedby={
-              mostrarInvalido && !telefoneValido ? idAviso : undefined
+              mostrarInvalido && !telefoneValido && !nomeRecusado
+                ? idAviso
+                : undefined
             }
             className={classeCampo}
           />
@@ -224,7 +229,9 @@ export default function LeadForm() {
           role="alert"
           className="rounded-lg border border-fiat bg-fiat/15 p-3 text-sm font-semibold"
         >
-          Preencha seu nome e um WhatsApp válido para continuar.
+          {nomeRecusado
+            ? AVISO_NOME_INVALIDO
+            : "Preencha seu nome e um WhatsApp válido para continuar."}
         </p>
       )}
 

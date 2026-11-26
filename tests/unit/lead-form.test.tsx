@@ -136,6 +136,83 @@ describe("LeadForm", () => {
     expect(fetchFalso).not.toHaveBeenCalled();
   });
 
+  const AVISO_NOME = "Digite seu nome usando apenas letras e espaços.";
+  const AVISO_GERAL =
+    "Preencha seu nome e um WhatsApp válido para continuar.";
+
+  it.each([
+    ["com número", "Maria 2"],
+    ["com símbolo", "Ana (mãe)"],
+    ["com cara de endereço de site", "Maria.Souza"],
+    ["só de marcadores", "**"],
+  ])(
+    "nome %s: explica, foca o campo e não envia até a correção",
+    async (_caso, quem) => {
+      fetchFalso.mockResolvedValue(resposta(true));
+      const user = userEvent.setup();
+      render(<LeadForm />);
+      await user.type(nome(), quem);
+      await user.type(telefone(), "93984009798");
+
+      await user.click(botaoEnviar());
+
+      expect(fetchFalso).not.toHaveBeenCalled();
+      const aviso = screen.getByRole("alert");
+      expect(aviso.textContent).toBe(AVISO_NOME);
+      expect(nome().getAttribute("aria-invalid")).toBe("true");
+      expect(nome().getAttribute("aria-describedby")).toBe(aviso.id);
+      expect(document.activeElement).toBe(nome());
+      expect(telefone().getAttribute("aria-invalid")).toBe("false");
+      expect(telefone().getAttribute("aria-describedby")).toBeNull();
+
+      await user.clear(nome());
+      await user.type(nome(), "Maria Souza");
+      expect(screen.queryByRole("alert")).toBeNull();
+      await user.click(botaoEnviar());
+      expect(fetchFalso).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("com nome e telefone errados, trata primeiro o nome e depois o telefone", async () => {
+    const user = userEvent.setup();
+    render(<LeadForm />);
+    await user.type(nome(), "Maria 2");
+    await user.type(telefone(), "984009798");
+
+    await user.click(botaoEnviar());
+
+    const aviso = screen.getByRole("alert");
+    expect(aviso.textContent).toBe(AVISO_NOME);
+    expect(document.activeElement).toBe(nome());
+    expect(telefone().getAttribute("aria-invalid")).toBe("true");
+    // O aviso fala do nome: não descreve o campo do telefone.
+    expect(telefone().getAttribute("aria-describedby")).toBeNull();
+
+    await user.clear(nome());
+    await user.type(nome(), "Maria");
+
+    const geral = screen.getByRole("alert");
+    expect(geral.textContent).toBe(AVISO_GERAL);
+    expect(telefone().getAttribute("aria-describedby")).toBe(geral.id);
+    expect(nome().getAttribute("aria-describedby")).toBeNull();
+    expect(fetchFalso).not.toHaveBeenCalled();
+  });
+
+  it.each(["J. Silva", "Maria D\u2019Ávila", "Ana-Clara", "joao_silva"])(
+    "envia o nome %s, que o servidor aceita",
+    async (quem) => {
+      fetchFalso.mockResolvedValue(resposta(true));
+      const user = userEvent.setup();
+      render(<LeadForm />);
+      await user.type(nome(), quem);
+      await user.type(telefone(), "93984009798");
+
+      await user.click(botaoEnviar());
+
+      expect(corpoEnviado().nome).toBe(quem);
+    },
+  );
+
   it("envia os dados com origem cta-final, sem crédito nem e-mail vazio", async () => {
     fetchFalso.mockResolvedValue(resposta(true));
     const { user } = await preencher();

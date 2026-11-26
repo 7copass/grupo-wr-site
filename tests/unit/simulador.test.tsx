@@ -570,6 +570,67 @@ describe("Simulador: envio do contato", () => {
     expect(document.activeElement).toBe(campo);
   });
 
+  it.each([
+    ["com número", "Maria 2"],
+    ["com símbolo", "Ana (mãe)"],
+    ["com cara de endereço de site", "Maria.Souza"],
+    ["só de marcadores", "**"],
+  ])(
+    "nome %s: explica, foca o campo e não envia até a correção",
+    async (_, nome) => {
+      const { user } = montar();
+      await simular(user, 100000, 80);
+      await preencher(user, nome);
+
+      await user.click(botaoEnviar());
+
+      expect(enviarLead).not.toHaveBeenCalled();
+      const campo = campoNome()!;
+      const aviso = screen.getByRole("alert");
+      expect(aviso.textContent).toBe(
+        "Digite seu nome usando apenas letras e espaços.",
+      );
+      expect(campo.getAttribute("aria-invalid")).toBe("true");
+      expect(campo.getAttribute("aria-describedby")).toBe(aviso.id);
+      expect(document.activeElement).toBe(campo);
+      expect(campoTelefone()!.getAttribute("aria-invalid")).toBeNull();
+
+      await user.clear(campo);
+      await user.type(campo, "Maria Souza");
+      expect(screen.queryByRole("alert")).toBeNull();
+      await user.click(botaoEnviar());
+      expect(enviarLead).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("com nome e telefone errados, avisa os dois e foca o nome", async () => {
+    const { user } = montar();
+    await simular(user, 100000, 80);
+    await preencher(user, "Maria 2", "939840097");
+
+    await user.click(botaoEnviar());
+
+    expect(enviarLead).not.toHaveBeenCalled();
+    expect(screen.getAllByRole("alert").map((a) => a.textContent)).toEqual([
+      "Digite seu nome usando apenas letras e espaços.",
+      "Informe um WhatsApp com DDD.",
+    ]);
+    expect(document.activeElement).toBe(campoNome());
+  });
+
+  it.each(["J. Silva", "Maria D\u2019Ávila", "Ana-Clara", "joao_silva"])(
+    "envia o nome %s, que o servidor aceita",
+    async (nome) => {
+      const { user } = montar();
+      await simular(user, 100000, 80);
+      await preencher(user, nome);
+
+      await user.click(botaoEnviar());
+
+      expect(vi.mocked(enviarLead).mock.calls[0][0].nome).toBe(nome);
+    },
+  );
+
   it("recusa telefone com menos de 10 dígitos", async () => {
     const { user } = montar();
     await simular(user, 100000, 80);

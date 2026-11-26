@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { limpar, umaLinha, validarNome } from "@/lib/nome";
 import type { Modelo } from "@/lib/simulador-eventos";
 import { creditos, parcelaOficial, prazos, SEGMENTOS } from "@/lib/tabela";
 import { buildLeadMessage, sendWhatsAppText } from "@/lib/whatsapp";
@@ -12,37 +13,10 @@ const MAX_BYTES = 4096;
 const MODELOS: Modelo[] = ["Strada", "Pulse", "Mobi"];
 const ORIGEM_VALIDA = /^[A-Za-z0-9_-]{1,40}$/;
 const EMAIL_ESTRITO = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
-const NOME_VALIDO = /^[\p{L}\p{M} '’.-]+$/u;
 
 const JANELA_MS = 60_000;
 const MAX_ENVIOS_POR_JANELA = 5;
 const MAX_IPS = 1000;
-
-// Deixa o texto em uma linha só, sem caracteres de controle nem invisíveis.
-function umaLinha(texto: string): string {
-  return texto
-    .replace(/[\p{Cf}\p{Cs}]/gu, "")
-    .replace(/[\p{Cc}\s]+/gu, " ")
-    .trim();
-}
-
-// Saneamento do texto do visitante: uma linha só e sem marcadores de formatação
-// do WhatsApp, para ninguém forjar linhas na mensagem ou no log.
-function limpar(texto: string): string {
-  return umaLinha(texto.replace(/[*_~`]/g, ""));
-}
-
-// "golpe.com" no nome viraria link no WhatsApp. É tratado como endereço quando
-// a mesma palavra tem dois trechos de 2 ou mais letras separados por ponto, o que
-// deixa passar abreviações como "J. Silva" e "S.Souza".
-function pareceEndereco(nome: string): boolean {
-  return nome
-    .split(" ")
-    .some(
-      (palavra) =>
-        palavra.split(".").filter((t) => /\p{L}.*\p{L}/u.test(t)).length > 1,
-    );
-}
 
 function hostDaOrigem(origin: string): string | null {
   try {
@@ -127,15 +101,9 @@ async function lerCorpo(req: Request): Promise<string | null> {
 }
 
 function validar(dados: Record<string, unknown>) {
-  const nome = typeof dados.nome === "string" ? limpar(dados.nome) : "";
-  if (
-    nome.length < 2 ||
-    nome.length > 80 ||
-    !NOME_VALIDO.test(nome) ||
-    pareceEndereco(nome)
-  ) {
-    return { erro: "invalid_nome" };
-  }
+  const nome =
+    typeof dados.nome === "string" ? validarNome(dados.nome) : null;
+  if (nome === null) return { erro: "invalid_nome" };
 
   const telefone =
     typeof dados.telefone === "string"

@@ -26,11 +26,3 @@ export const site = {
 export function whatsappLink(message: string) {
   return `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(message)}`;
 }
-
-export const nav = [
-  { label: "O que é consórcio?", href: "#consorcio" },
-  { label: "Como funciona", href: "#como-funciona" },
-  { label: "Simular", href: "#simulador" },
-  { label: "Depoimentos", href: "#depoimentos" },
-  { label: "Dúvidas", href: "#faq" },
-] as const;

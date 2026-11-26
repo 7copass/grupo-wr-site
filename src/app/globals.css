@@ -13,42 +13,9 @@
 
   /* Títulos usam a mesma família do texto, carregada em layout.tsx. */
   --font-display: var(--font-body);
-
-  /* Grupo WR brand tokens (visual anterior) */
-  --wr-black: #0b0b0d;
-  --wr-black-2: #101013;
-  --wr-panel: #16161a;
-  --wr-panel-2: #1d1d22;
-  --wr-border: #2a2a30;
-
-  --wr-red: #e11922;
-  --wr-red-600: #c8121b;
-  --wr-red-700: #a50f16;
-  --wr-red-glow: rgba(225, 25, 34, 0.45);
-
-  --wr-silver-100: #ffffff;
-  --wr-silver-300: #d7d9dc;
-  --wr-silver-500: #a7abb1;
-  --wr-silver-700: #7a7d82;
-
-  --background: var(--wr-black);
-  --foreground: #ededed;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-
-  --color-wr-black: var(--wr-black);
-  --color-wr-panel: var(--wr-panel);
-  --color-wr-panel-2: var(--wr-panel-2);
-  --color-wr-border: var(--wr-border);
-  --color-wr-red: var(--wr-red);
-  --color-wr-red-600: var(--wr-red-600);
-  --color-wr-red-700: var(--wr-red-700);
-  --color-wr-silver: var(--wr-silver-300);
-  --color-wr-silver-500: var(--wr-silver-500);
-
   --color-fiat: var(--fiat-red);
   --color-creme: var(--creme);
   --color-grafite: var(--grafite);
@@ -60,7 +27,7 @@
 /* Na camada base para que classes e utilitários (border-*) possam sobrepor. */
 @layer base {
   * {
-    border-color: var(--borda, var(--wr-border));
+    border-color: var(--borda, rgb(255 255 255 / 0.12));
   }
 
   /* Anel de foco: claro sobre fundo escuro, escuro dentro de .secao-clara. */
@@ -81,34 +48,21 @@ html {
 }
 
 body {
-  background: var(--wr-black);
-  color: var(--foreground);
+  background: var(--grafite);
+  color: #ededed;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
 
-h1, h2, h3, .font-display {
+h1, h2, h3 {
   font-family: var(--font-display), system-ui, sans-serif;
   letter-spacing: -0.02em;
 }
 
 ::selection {
-  background: var(--wr-red);
+  background: var(--fiat-red);
   color: #fff;
-}
-
-/* ---- Metallic silver text ---- */
-.metal-text {
-  background: linear-gradient(180deg, #ffffff 0%, #e6e7e9 38%, #a7abb1 62%, #75787d 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-}
-
-.red-text {
-  color: var(--wr-red);
 }
 
 /* ---- Buttons ---- */
@@ -133,23 +87,6 @@ h1, h2, h3, .font-display {
 }
 .btn-red:hover {
   background: var(--fiat-red-escuro);
-}
-.btn-silver {
-  background: linear-gradient(180deg, #fafafa 0%, #d7d9dc 50%, #b4b7bc 100%);
-  color: #131316;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
-}
-.btn-silver:hover {
-  transform: translateY(-1px);
-}
-.btn-ghost {
-  background: transparent;
-  color: var(--wr-silver-300);
-  border: 1px solid var(--wr-border);
-}
-.btn-ghost:hover {
-  border-color: var(--wr-red);
-  color: #fff;
 }
 
 /* ---- Visual Fiat ----
@@ -210,119 +147,25 @@ h1, h2, h3, .font-display {
   }
 }
 
-/* ---- Surfaces ---- */
-.panel {
-  background: linear-gradient(180deg, var(--wr-panel-2) 0%, var(--wr-panel) 100%);
-  border: 1px solid var(--wr-border);
-  border-radius: 1.25rem;
-}
-.panel-glow {
-  box-shadow: 0 0 0 1px rgba(225, 25, 34, 0.15), 0 24px 60px -30px rgba(225, 25, 34, 0.4);
-}
-
-.chrome-divider {
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--wr-red), transparent);
-}
-
-/* ---- Inputs ---- */
-.field {
-  width: 100%;
-  background: #0e0e11;
-  border: 1px solid var(--wr-border);
-  border-radius: 0.75rem;
-  padding: 0.85rem 1rem;
-  color: #fff;
-  font-size: 0.95rem;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.field::placeholder {
-  color: #6c6f75;
-}
-.field:focus {
-  outline: none;
-  border-color: var(--wr-red);
-  box-shadow: 0 0 0 3px rgba(225, 25, 34, 0.18);
-}
-
-/* ---- Range slider ---- */
-input[type="range"].wr-range {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 6px;
-  border-radius: 9999px;
-  background: linear-gradient(90deg, var(--wr-red) var(--fill, 50%), #2a2a30 var(--fill, 50%));
-  outline: none;
-}
-input[type="range"].wr-range:focus-visible {
-  outline: 3px solid var(--foco);
-  outline-offset: 4px;
-}
-input[type="range"].wr-range::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff, #c9ccd0 45%, #8a8d92);
-  border: 2px solid var(--wr-red);
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
-}
-input[type="range"].wr-range::-moz-range-thumb {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff, #c9ccd0 45%, #8a8d92);
-  border: 2px solid var(--wr-red);
-  cursor: pointer;
-}
-
 /* ---- Utility ---- */
 .section {
   padding-block: clamp(3.5rem, 8vw, 6rem);
 }
+/* Mesma largura e margens do cabeçalho e do hero, para tudo alinhar à
+   esquerda. Textos corridos limitam a própria largura dentro das seções. */
 .container-wr {
   width: 100%;
-  max-width: 1180px;
+  max-width: 96rem;
   margin-inline: auto;
   padding-inline: 1.25rem;
 }
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--wr-red);
+@media (min-width: 40rem) {
+  .container-wr {
+    padding-inline: 2rem;
+  }
 }
-.grain-bg {
-  background:
-    radial-gradient(900px 500px at 80% -10%, rgba(225, 25, 34, 0.16), transparent 60%),
-    radial-gradient(700px 500px at 0% 10%, rgba(120, 122, 128, 0.08), transparent 55%),
-    var(--wr-black);
-}
-
-@keyframes wr-fade-up {
-  from { opacity: 0; transform: translateY(18px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.reveal {
-  animation: wr-fade-up 0.6s ease both;
-}
-
-@keyframes wr-countdown {
-  from { width: 100%; }
-  to { width: 0%; }
-}
-.wr-countdown-bar {
-  animation: wr-countdown 5s linear forwards;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .reveal { animation: none; }
-  .wr-countdown-bar { animation: none; width: 100%; }
+@media (min-width: 80rem) {
+  .container-wr {
+    padding-inline: 4rem;
+  }
 }

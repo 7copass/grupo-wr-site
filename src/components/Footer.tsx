@@ -29,8 +29,8 @@ export default function Footer() {
   return (
     <footer className="secao-escura border-t bg-[#0f0f0f]">
       {/* A folga embaixo impede o botão flutuante de cobrir os últimos links. */}
-      <div className="container-wr pt-14 pb-24 xl:pb-14">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
+      <div className="container-wr pt-14 pb-24">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr]">
           <div>
             <Logo />
             <p className="mt-4 max-w-xs text-sm text-white/70">

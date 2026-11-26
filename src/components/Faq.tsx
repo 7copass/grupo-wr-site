@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { IconPlus } from "./icons";
 
 const faqs = [
@@ -48,47 +48,52 @@ const faqs = [
 
 export default function Faq() {
   const [open, setOpen] = useState<number | null>(0);
+  const baseId = useId();
 
   return (
-    <section id="faq" className="section">
+    <section id="faq" className="secao-clara section">
       <div className="container-wr">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="eyebrow justify-center">Tire suas dúvidas</p>
-          <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl">
-            <span className="text-white">Ainda ficou com </span>
-            <span className="red-text">dúvidas?</span>
+        <div className="mx-auto max-w-3xl text-center">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-fiat">
+            Tire suas dúvidas
+          </p>
+          <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl lg:text-5xl">
+            Ainda ficou com dúvidas?
           </h2>
+          <span className="risco mx-auto" aria-hidden="true" />
         </div>
 
         <div className="mx-auto mt-10 max-w-3xl space-y-3">
           {faqs.map((f, i) => {
             const isOpen = open === i;
+            const respostaId = `${baseId}-resposta-${i}`;
             return (
-              <div key={f.q} className="panel overflow-hidden">
-                <button
-                  onClick={() => setOpen(isOpen ? null : i)}
-                  className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
-                  aria-expanded={isOpen}
-                >
-                  <span className="font-semibold text-white">{f.q}</span>
-                  <span
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-wr-border text-wr-red transition-transform duration-300 ${
-                      isOpen ? "rotate-45" : ""
-                    }`}
+              <div key={f.q} className="rounded-xl border bg-white/70 shadow-sm">
+                <h3>
+                  <button
+                    type="button"
+                    onClick={() => setOpen(isOpen ? null : i)}
+                    className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl px-5 py-4 text-left sm:px-6 sm:py-5"
+                    aria-expanded={isOpen}
+                    aria-controls={respostaId}
                   >
-                    <IconPlus size={16} />
-                  </span>
-                </button>
-                <div
-                  className={`grid transition-all duration-300 ${
-                    isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
-                  }`}
-                >
-                  <div className="overflow-hidden">
-                    <p className="px-6 pb-5 text-sm leading-relaxed text-wr-silver-500">
-                      {f.a}
-                    </p>
-                  </div>
+                    <span className="font-bold">{f.q}</span>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-fiat">
+                      {/* Só o ícone gira: o "+" vira "x" e a caixa fica reta. */}
+                      <IconPlus
+                        size={18}
+                        className={`transition-transform duration-300 motion-reduce:transition-none ${
+                          isOpen ? "rotate-45" : ""
+                        }`}
+                      />
+                    </span>
+                  </button>
+                </h3>
+                {/* hidden: a resposta fechada some da tela e do leitor de tela. */}
+                <div id={respostaId} hidden={!isOpen}>
+                  <p className="px-5 pb-5 text-sm leading-relaxed text-tinta/75 sm:px-6 sm:text-base">
+                    {f.a}
+                  </p>
                 </div>
               </div>
             );

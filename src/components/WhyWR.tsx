@@ -26,47 +26,53 @@ const pillars = [
 
 export default function WhyWR() {
   return (
-    <section id="sobre" className="section">
+    // Creme um tom mais fechado para separar das seções vizinhas.
+    <section id="sobre" className="secao-clara section bg-[#f2eae1]">
       <div className="container-wr">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="eyebrow justify-center">Por que Grupo WR</p>
-          <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl">
-            <span className="text-white">Escolha </span>
-            <span className="metal-text">segurança</span>
-            <span className="text-white"> e </span>
-            <span className="red-text">credibilidade</span>
+        <div className="mx-auto max-w-3xl text-center">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-fiat">
+            Por que Grupo WR
+          </p>
+          <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl lg:text-5xl">
+            Escolha segurança e credibilidade
           </h2>
-          <p className="mt-3 text-wr-silver-500">
+          <span className="risco mx-auto" aria-hidden="true" />
+          <p className="mx-auto mt-6 max-w-2xl text-tinta/75">
             Experiência que ajuda a realizar os planos de milhares de pessoas em
             todo o Brasil. Com a gente, sua jornada é digital e levada a sério.
           </p>
         </div>
 
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <dl className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {stats.map((s) => (
+            // flex-col-reverse: o número aparece em cima, o rótulo vem antes no HTML.
             <div
               key={s.label}
-              className="panel p-6 text-center"
+              className="flex flex-col-reverse justify-end gap-1 rounded-xl border bg-white/80 p-6 text-center shadow-sm"
             >
-              <div className="text-3xl font-extrabold metal-text">
+              <dt className="text-sm text-tinta/75">{s.label}</dt>
+              <dd className="text-3xl font-extrabold text-fiat sm:text-4xl">
                 {s.value}
-              </div>
-              <div className="mt-1 text-sm text-wr-silver-500">{s.label}</div>
+              </dd>
             </div>
           ))}
-        </div>
+        </dl>
 
-        <div className="mt-8 grid gap-6 md:grid-cols-3">
+        <div className="mt-6 grid gap-4 md:grid-cols-3">
           {pillars.map((p, idx) => {
             const Icon = pillarIcons[idx];
             return (
               <div
                 key={p.title}
-                className="rounded-2xl border-l-2 border-wr-red bg-wr-panel/40 p-6"
+                className="rounded-xl border border-t-4 border-t-fiat bg-white/80 p-6 shadow-sm"
               >
-                <Icon size={24} className="text-wr-red" />
-                <h3 className="mt-3 text-lg font-bold text-white">{p.title}</h3>
-                <p className="mt-2 text-sm text-wr-silver-500">{p.text}</p>
+                <Icon size={36} className="text-fiat" />
+                <h3 className="mt-4 text-lg font-bold leading-snug">
+                  {p.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-tinta/75">
+                  {p.text}
+                </p>
               </div>
             );
           })}

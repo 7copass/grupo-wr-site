@@ -5,6 +5,28 @@ Gerado pela skill `setup-inicial:relatorio-didatico`.
 
 <!-- novas entradas abaixo desta linha -->
 
+## 2026-11-26 · Plano do visual Fiat aprovado
+
+### ✅ O que foi feito
+- **Plano salvo**: o trabalho foi dividido em 12 tarefas, em ondas, e você autorizou o início.
+
+### 🧪 Como foi testado
+- Commit só de documentação; a suíte (1 teste) passou antes do commit.
+
+### 🔒 Segurança
+- Nada sensível neste commit. A atualização do Next está em execução, ainda sem resultado conferido.
+
+### 🤖 Quem fez
+| Tarefa | Agente | Modelo | Observação |
+|---|---|---|---|
+| Plano | sessão principal | Sonnet 5.5 | sem subagentes |
+
+### 📦 Commits
+- `af56f33` docs: plano do visual Fiat
+
+### ➡️ Próximos passos
+- Conferir a atualização do Next (T0) e seguir para tema, fotos e tabela (T1, T2, T3).
+
 ## 2026-11-26 · Preparação: testes e spec do visual Fiat
 
 ### ✅ O que foi feito

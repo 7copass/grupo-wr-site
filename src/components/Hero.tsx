@@ -1,85 +1,78 @@
-import LeadForm from "./LeadForm";
-import { IconPercent, IconTrophy, IconWallet } from "./icons";
+"use client";
 
-const badges = [
-  { Icon: IconPercent, title: "Sem juros", sub: "e sem entrada" },
-  { Icon: IconWallet, title: "Parcelas", sub: "que cabem no bolso" },
-  { Icon: IconTrophy, title: "Várias chances", sub: "de contemplação" },
-];
+import Image from "next/image";
+import { IMAGENS } from "@/lib/imagens";
+import { pedirSimulacao } from "@/lib/simulador-eventos";
+
+// A foto é só o lado direito da referência: o fundo em CSS continua a parede e
+// o piso para a esquerda. `--foto` é a largura exibida (nunca passa de 842px,
+// o tamanho do arquivo) e `--emenda` é onde o esfumado da foto termina.
+const EMENDA = "calc(100% - var(--foto) * 0.94)";
+
+// As bordas escuras à esquerda (--parede, --piso) só valem no desktop; abaixo
+// disso a foto ocupa a largura toda e elas apareceriam como uma tarja.
+const PAREDE = `linear-gradient(to right, var(--parede), #121315 ${EMENDA})`;
+
+// Tons do piso do recorte, do horizonte até a base (um pouco mais escuros,
+// porque o degradê liso parece mais claro que a textura da foto).
+const PISO =
+  "linear-gradient(to bottom, #121315, #212122 18%, #313131 42%, #393837 58%, #2a2a2a 74%, #333231)";
+const PISO_ESCURECE = `linear-gradient(to right, rgb(0 0 0 / var(--piso)), #000 ${EMENDA})`;
 
 export default function Hero() {
   return (
-    <section id="top" className="relative overflow-hidden grain-bg">
-      {/* brilho superior */}
-      <div className="pointer-events-none absolute -top-40 left-1/2 h-80 w-[120%] -translate-x-1/2 bg-[radial-gradient(closest-side,rgba(225,25,34,0.22),transparent)]" />
+    <section
+      id="topo"
+      className="secao-escura relative isolate overflow-hidden [--foto:min(100vw,842px)] [--parede:#121315] [--piso:1] lg:min-h-[calc(var(--foto)*454/842)] lg:[--foto:min(54.8vw,842px)] lg:[--parede:#08080a] lg:[--piso:0.05]"
+      style={{ backgroundImage: PAREDE }}
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[calc(var(--foto)*0.15)]"
+        style={{ backgroundImage: PISO, maskImage: PISO_ESCURECE }}
+      />
 
-      <div className="container-wr relative grid items-center gap-12 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:py-24">
-        {/* Coluna texto */}
-        <div className="reveal">
-          <p className="eyebrow">
-            <span className="h-px w-6 bg-wr-red" />
-            Consórcio Grupo WR
-          </p>
-          <h1 className="mt-4 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
-            <span className="metal-text">Planejamento</span>
-            <br />
-            <span className="metal-text">inteligente</span>{" "}
-            <span className="text-white">para</span>
-            <br />
-            <span className="text-white">alcançar seus </span>
-            <span className="red-text">objetivos.</span>
-          </h1>
-          <p className="mt-6 max-w-md text-lg text-wr-silver-500">
-            Conquiste seu imóvel, carro ou moto sem juros e sem entrada. No
-            consórcio do Grupo WR, você realiza seus sonhos com planejamento.
-          </p>
+      <div className="relative z-10 mx-auto w-full max-w-[1536px] px-5 pt-10 sm:px-8 lg:py-10 xl:px-16 xl:pt-16 2xl:pt-[4.5rem]">
+        <h1 className="text-[2.125rem] font-extrabold leading-[1.07] text-balance sm:text-5xl lg:text-[clamp(2.5rem,4.4vw,4.25rem)] xl:leading-[0.98]">
+          Planeje a compra do <br className="hidden sm:block" />
+          seu próximo Fiat
+        </h1>
+        <p className="mt-3 text-[clamp(1.0625rem,1.53vw,1.46875rem)] leading-[1.4] text-balance text-white/90 lg:max-w-[28rem] xl:max-w-none">
+          Compare opções de crédito e parcelas com o Grupo WR.
+        </p>
 
-          <div className="mt-8 flex flex-wrap gap-3">
-            {badges.map((b) => (
-              <div
-                key={b.title}
-                className="flex items-center gap-3 rounded-2xl border border-wr-border bg-wr-panel/70 px-4 py-3"
-              >
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-wr-red/12 text-wr-red">
-                  <b.Icon size={18} />
-                </span>
-                <div className="leading-tight">
-                  <div className="text-sm font-bold text-white">{b.title}</div>
-                  <div className="text-xs text-wr-silver-500">{b.sub}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-8 flex items-center gap-6">
-            <div>
-              <div className="text-2xl font-extrabold metal-text">8,9/10</div>
-              <div className="text-xs text-wr-silver-500">avaliação dos clientes</div>
-            </div>
-            <div className="h-8 w-px bg-wr-border" />
-            <div>
-              <div className="text-2xl font-extrabold metal-text">100%</div>
-              <div className="text-xs text-wr-silver-500">digital e seguro</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Coluna form */}
-        <div className="reveal">
-          <div className="panel panel-glow p-6 sm:p-8">
-            <h2 className="text-xl font-extrabold text-white">
-              Simule seu consórcio em <span className="red-text">1 minuto</span>
-            </h2>
-            <p className="mt-1 text-sm text-wr-silver-500">
-              Preencha e um consultor entra em contato com a melhor proposta.
-            </p>
-            <div className="mt-5">
-              <LeadForm variant="compact" origem="hero" />
-            </div>
-          </div>
+        <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:flex-wrap 2xl:gap-[1.875rem]">
+          <button
+            type="button"
+            className="btn btn-red h-14 px-7 text-lg xl:h-[3.75rem] xl:text-xl 2xl:h-16 2xl:px-10 2xl:text-[1.75rem]"
+            onClick={() => pedirSimulacao({ segmento: "automovel" })}
+          >
+            Simular meu Fiat
+          </button>
+          <a
+            href="#modelos"
+            className="btn btn-contorno-claro h-14 px-7 text-lg xl:h-[3.75rem] xl:text-xl 2xl:h-16 2xl:px-[2.125rem] 2xl:text-[1.75rem]"
+          >
+            Ver modelos
+          </a>
         </div>
       </div>
-      <div className="chrome-divider" />
+
+      {/* Duas máscaras aninhadas: a de fora esfuma a esquerda (faixas cortadas
+          retas); a da foto esfuma o topo quando ela não encosta no cabeçalho. */}
+      <div
+        className="relative mt-2 ml-auto w-[var(--foto)] max-w-full lg:absolute lg:right-0 lg:bottom-0 lg:mt-0"
+        style={{ maskImage: "linear-gradient(to right, transparent, #000 6%)" }}
+      >
+        <Image
+          {...IMAGENS.heroStrada}
+          alt={IMAGENS.heroStrada.alt}
+          loading="eager"
+          fetchPriority="high"
+          sizes="(min-width: 1536px) 842px, (min-width: 1024px) 55vw, (min-width: 842px) 842px, 100vw"
+          className="block h-auto w-full max-xl:[mask-image:linear-gradient(to_bottom,transparent,#000_14%)]"
+        />
+      </div>
     </section>
   );
 }

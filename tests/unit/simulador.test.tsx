@@ -9,7 +9,8 @@ import { whatsappLink } from "@/lib/site";
 import { brl, creditos, SEGMENTOS } from "@/lib/tabela";
 
 // O envio real é de outra peça: aqui nada sai pela rede.
-vi.mock("@/lib/enviar-lead", () => ({
+vi.mock("@/lib/enviar-lead", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/enviar-lead")>()),
   enviarLead: vi.fn(),
   mascaraTelefone: vi.fn(),
 }));
@@ -469,6 +470,7 @@ describe("Simulador: resultado", () => {
     ["Imóvel", 125000],
     ["Moto", 16000],
   ])("%s: parcela sob consulta, sem citar tabela", async (nome, credito) => {
+    // O leitor de tela lê rótulo e valor juntos: "Parcela" não pode se repetir.
     const { user, container } = montar();
     await user.click(aba(nome));
     await simular(user, credito);
@@ -479,8 +481,13 @@ describe("Simulador: resultado", () => {
     expect(itens).toEqual([
       brl(credito),
       "A combinar com o consultor",
-      "Parcela sob consulta",
+      "Sob consulta",
     ]);
+    const rotulos = within(resultado())
+      .getAllByRole("term")
+      .map((t) => t.textContent);
+    expect(rotulos).toEqual(["Crédito", "Prazo", "Parcela"]);
+    expect(resultado().textContent).not.toContain("Parcela sob consulta");
     expect(resultado().textContent).toMatch(/sujeitos a análise/);
     expect(container.textContent).not.toMatch(/tabela vigente/i);
   });
@@ -824,6 +831,77 @@ describe("Simulador: envio do contato", () => {
 
     expect(screen.getByText("Recebemos seu contato, Maria!")).toBeTruthy();
     expect(campoNome()).toBeNull();
+  });
+
+  it.each<[string, (user: UserEvent) => Promise<unknown>]>([
+    ["o crédito", (user) => simular(user, 110000, 100)],
+    [
+      "a aba",
+      async (user) => {
+        await user.click(aba("Pesado"));
+        await simular(user, 250000);
+      },
+    ],
+    [
+      "o modelo",
+      async (user) => {
+        pedir({ segmento: "automovel", modelo: "Pulse" });
+        await user.click(botaoSimular());
+      },
+    ],
+    [
+      "o segmento pela página",
+      async (user) => {
+        pedir({ segmento: "moto" });
+        await simular(user, 16000);
+      },
+    ],
+  ])(
+    "trocar %s durante o envio não libera um segundo envio",
+    async (_, trocar) => {
+      const terminar = envioPendente();
+      const { user } = montar();
+      await simular(user, 100000, 80);
+      await preencher(user);
+      await user.click(botaoEnviar());
+
+      await trocar(user);
+
+      expect(botaoEnviar().disabled).toBe(true);
+      expect(botaoEnviar().textContent).toBe("Enviando...");
+      expect(campoNome()!.readOnly).toBe(true);
+      expect(campoTelefone()!.readOnly).toBe(true);
+      await user.click(botaoEnviar());
+      fireEvent.submit(botaoEnviar().closest("form")!);
+      expect(enviarLead).toHaveBeenCalledTimes(1);
+
+      await terminar("entregue");
+
+      expect(botaoEnviar().disabled).toBe(false);
+      expect(botaoEnviar().textContent).toBe("Quero ser atendido");
+      expect(campoNome()!.readOnly).toBe(false);
+      // Terminado o primeiro, a nova simulação pode ser enviada.
+      await user.click(botaoEnviar());
+      expect(enviarLead).toHaveBeenCalledTimes(2);
+      await terminar("entregue");
+      expect(screen.getByText("Recebemos seu contato, Maria!")).toBeTruthy();
+    },
+  );
+
+  it("o envio que termina antes da nova simulação não deixa a trava presa", async () => {
+    const terminar = envioPendente();
+    const { user } = montar();
+    await simular(user, 100000, 80);
+    await preencher(user);
+    await user.click(botaoEnviar());
+    await user.click(aba("Pesado"));
+
+    await terminar("erro");
+    await simular(user, 250000);
+
+    expect(botaoEnviar().disabled).toBe(false);
+    expect(botaoEnviar().textContent).toBe("Quero ser atendido");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("resposta de uma simulação já trocada não vale para a nova", async () => {

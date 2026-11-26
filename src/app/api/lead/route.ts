@@ -192,7 +192,13 @@ export async function POST(req: Request) {
   if (!lead) return recusar(422, erro);
 
   const ip = ipDe(req.headers);
-  if (ip && !liberarEnvio(ip)) return recusar(429, "rate_limited");
+  if (ip && !liberarEnvio(ip)) {
+    // Sem dados pessoais nem IP: serve só para saber que o limite está agindo.
+    console.warn("[LEAD] limite de envios atingido", {
+      segmento: lead.segmentoLabel,
+    });
+    return recusar(429, "rate_limited");
+  }
 
   const to = process.env.WHATSAPP_TO || "5593984009798";
   const envio = await sendWhatsAppText(to, buildLeadMessage(lead));

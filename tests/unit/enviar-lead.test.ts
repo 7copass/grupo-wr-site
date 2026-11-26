@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { enviarLead, mascaraTelefone, type DadosLead } from "@/lib/enviar-lead";
+import {
+  enviarLead,
+  mascaraTelefone,
+  telefoneCompleto,
+  type DadosLead,
+} from "@/lib/enviar-lead";
 
 const dados: DadosLead = {
   nome: "Maria Souza",
@@ -66,6 +71,58 @@ describe("mascaraTelefone", () => {
     // Um dígito a mais digitado no campo já formatado é só ignorado.
     expect(mascaraTelefone("(55) 98400-97981")).toBe("(55) 98400-9798");
     expect(mascaraTelefone("(55) 98400-979812")).toBe("(55) 98400-9798");
+  });
+});
+
+describe("mascaraTelefone com o código do país pela metade", () => {
+  it.each([
+    ["+", "+"],
+    ["+5", "+5"],
+    ["+55", "+55"],
+    ["+559", "+55 9"],
+    ["+55 93 98", "+55 (93) 98"],
+    ["+55 93 98400-979", "55 (93) 9840-0979"],
+    ["559398400979", "55 (93) 9840-0979"],
+  ])("não perde o 55 enquanto %j está incompleto", (entrada, esperado) => {
+    expect(mascaraTelefone(entrada)).toBe(esperado);
+    // aplicar de novo não muda nada
+    expect(mascaraTelefone(esperado)).toBe(esperado);
+  });
+
+  it("o dígito que completa o número tira o código do país", () => {
+    expect(mascaraTelefone("(55) 93984-00979")).toBe("55 (93) 9840-0979");
+    expect(mascaraTelefone("55 (93) 9840-09798")).toBe("(93) 98400-9798");
+  });
+
+  it("apagar o dígito a mais volta ao número com DDD 55", () => {
+    expect(mascaraTelefone("55 (99) 9991-234")).toBe("(55) 99999-1234");
+  });
+
+  it("tira o código do país escrito entre parênteses num número colado", () => {
+    expect(mascaraTelefone("(+55) 93 98400-9798")).toBe("(93) 98400-9798");
+  });
+
+  it('um "+" que não é do código do país 55 é ignorado', () => {
+    expect(mascaraTelefone("+93 98400-9798")).toBe("(93) 98400-9798");
+  });
+});
+
+describe("telefoneCompleto", () => {
+  it.each(["(93) 3522-1111", "(93) 98400-9798", "(55) 99999-1234"])(
+    "aceita %s",
+    (telefone) => {
+      expect(telefoneCompleto(telefone)).toBe(true);
+    },
+  );
+
+  it.each([
+    "",
+    "(93) 9840-09",
+    "+55 (93) 9840-09",
+    "+55 (93) 3522-111",
+    "55 (93) 9840-0979",
+  ])("recusa o número incompleto %j", (telefone) => {
+    expect(telefoneCompleto(telefone)).toBe(false);
   });
 });
 

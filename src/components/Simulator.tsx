@@ -12,7 +12,9 @@ import {
 } from "react";
 import {
   enviarLead,
+  escreverNoCampo,
   mascaraTelefone,
+  telefoneCompleto,
   type ResultadoEnvio,
 } from "@/lib/enviar-lead";
 import { IMAGENS } from "@/lib/imagens";
@@ -32,21 +34,11 @@ import {
   type SegmentoId,
 } from "@/lib/tabela";
 import {
-  IconBike,
-  IconCar,
+  ICONE_DO_SEGMENTO,
   IconChevronBaixo,
-  IconHome,
-  IconTruck,
   IconWhatsApp,
   IconX,
 } from "./icons";
-
-const ICONES = {
-  automovel: IconCar,
-  imovel: IconHome,
-  moto: IconBike,
-  pesado: IconTruck,
-} satisfies Record<SegmentoId, unknown>;
 
 const MODELOS: Modelo[] = ["Strada", "Pulse", "Mobi"];
 
@@ -97,6 +89,7 @@ export default function Simulator() {
   // Ficam aqui para não se perderem quando a pessoa simula de novo.
   const [nome, setNome] = useState("");
   const [telefone, setTelefone] = useState("");
+  const trava = useTravaDeEnvio();
 
   const abas = useRef<(HTMLButtonElement | null)[]>([]);
   const listaCredito = useRef<HTMLSelectElement>(null);
@@ -219,7 +212,7 @@ export default function Simulator() {
                 className="grid grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))] rounded-xl border"
               >
                 {SEGMENTOS.map((s, i) => {
-                  const Icone = ICONES[s.id];
+                  const Icone = ICONE_DO_SEGMENTO[s.id];
                   const ativa = s.id === segmento;
                   return (
                     <button
@@ -364,6 +357,7 @@ export default function Simulator() {
                       telefone={telefone}
                       aoMudarNome={setNome}
                       aoMudarTelefone={setTelefone}
+                      trava={trava}
                     />
                   )}
                 </div>
@@ -488,7 +482,7 @@ function Resumo({
         <div className="border-t pt-4 min-[420px]:col-span-2">
           <dt className="text-sm text-white/70">Parcela</dt>
           <dd className="text-3xl font-extrabold sm:text-4xl">
-            {parcela === null ? "Parcela sob consulta" : brl(parcela)}
+            {parcela === null ? "Sob consulta" : brl(parcela)}
           </dd>
         </div>
       </dl>
@@ -514,38 +508,61 @@ function mensagemPronta(s: Simulacao, nome: string): string {
     .join("\n");
 }
 
+/**
+ * Um envio por vez. Fica no Simulator porque o formulário de contato é recriado
+ * quando a simulação muda, e a trava precisa continuar valendo.
+ */
+function useTravaDeEnvio() {
+  // O estado só muda na próxima renderização; o ref vale na hora.
+  const ocupado = useRef(false);
+  const [enviando, setEnviando] = useState(false);
+
+  return {
+    enviando,
+    /** false: já há um envio em andamento. */
+    travar() {
+      if (ocupado.current) return false;
+      ocupado.current = true;
+      setEnviando(true);
+      return true;
+    },
+    liberar() {
+      ocupado.current = false;
+      setEnviando(false);
+    },
+  };
+}
+
 type ContatoProps = {
   simulacao: Simulacao;
   nome: string;
   telefone: string;
   aoMudarNome: (v: string) => void;
   aoMudarTelefone: (v: string) => void;
+  trava: ReturnType<typeof useTravaDeEnvio>;
 };
 
 const classeEntrada =
   "h-13 w-full min-w-0 rounded-[10px] bg-[#eeeae6] px-4 text-lg text-tinta placeholder:text-[#666] aria-invalid:ring-4 aria-invalid:ring-fiat";
 
-// É desmontado sempre que a simulação muda, então o estado do envio nunca vale
-// para uma simulação diferente da que foi enviada.
+// É desmontado sempre que a simulação muda, então o resultado do envio nunca
+// vale para uma simulação diferente da que foi enviada.
 function Contato({
   simulacao,
   nome,
   telefone,
   aoMudarNome,
   aoMudarTelefone,
+  trava,
 }: ContatoProps) {
-  const [envio, setEnvio] = useState<"parado" | "enviando" | ResultadoEnvio>(
-    "parado",
-  );
+  const [envio, setEnvio] = useState<"parado" | ResultadoEnvio>("parado");
   const [erros, setErros] = useState<{ nome?: string; telefone?: string }>({});
-  // Trava imediata: dois envios no mesmo instante ainda veem o estado antigo.
-  const ocupado = useRef(false);
   const campoNome = useRef<HTMLInputElement>(null);
   const campoTelefone = useRef<HTMLInputElement>(null);
   const confirmacao = useRef<HTMLDivElement>(null);
   const id = useId();
 
-  const enviando = envio === "enviando";
+  const { enviando } = trava;
   const falhou = envio === "nao_entregue" || envio === "erro";
 
   // O botão de envio some: o foco vai para a confirmação.
@@ -555,7 +572,7 @@ function Contato({
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
-    if (ocupado.current) return;
+    if (enviando) return;
 
     const nomeLimpo = nome.trim();
     const novos = {
@@ -565,17 +582,16 @@ function Contato({
           : validarNome(nomeLimpo) === null
             ? AVISO_NOME_INVALIDO
             : undefined,
-      telefone:
-        telefone.replace(/\D/g, "").length < 10
-          ? "Informe um WhatsApp com DDD."
-          : undefined,
+      telefone: telefoneCompleto(telefone)
+        ? undefined
+        : "Informe um WhatsApp com DDD.",
     };
     setErros(novos);
     if (novos.nome) return campoNome.current?.focus();
     if (novos.telefone) return campoTelefone.current?.focus();
 
-    ocupado.current = true;
-    setEnvio("enviando");
+    if (!trava.travar()) return;
+    setEnvio("parado"); // tira o aviso da tentativa anterior
     const { segmento, modelo, credito, prazo } = simulacao;
     let resultado: ResultadoEnvio;
     try {
@@ -591,7 +607,7 @@ function Contato({
     } catch {
       resultado = "erro";
     }
-    ocupado.current = false;
+    trava.liberar();
     setEnvio(resultado);
   }
 
@@ -653,7 +669,9 @@ function Contato({
         readOnly={enviando}
         value={telefone}
         onChange={(e) => {
-          aoMudarTelefone(mascaraTelefone(e.target.value));
+          const valor = mascaraTelefone(e.target.value);
+          escreverNoCampo(e.target, valor);
+          aoMudarTelefone(valor);
           setErros((atual) => ({ ...atual, telefone: undefined }));
         }}
         aria-invalid={erros.telefone ? true : undefined}

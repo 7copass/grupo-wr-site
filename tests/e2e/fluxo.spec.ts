@@ -151,6 +151,70 @@ test.describe("caminho modelo, simulação e contato", () => {
   });
 });
 
+test.describe("campo de WhatsApp no navegador", () => {
+  const campo = (page: Page) =>
+    simulador(page).getByLabel("WhatsApp", { exact: true });
+
+  async function ateOContato(page: Page) {
+    await abrir(page);
+    const envios = await interceptarLead(page, true);
+    await simularCemMil(page);
+    await simulador(page)
+      .getByLabel("Nome", { exact: true })
+      .fill("Maria Teste");
+    return envios;
+  }
+
+  async function conferirEnvio(
+    page: Page,
+    envios: { corpo: unknown }[],
+    telefone: string,
+  ) {
+    await expect(campo(page)).toHaveValue(telefone);
+    await simulador(page)
+      .getByRole("button", { name: "Quero ser atendido" })
+      .click();
+    await expect(
+      simulador(page).getByText("Recebemos seu contato, Maria!"),
+    ).toBeVisible();
+    expect(envios).toHaveLength(1);
+    expect(envios[0].corpo).toMatchObject({ telefone });
+  }
+
+  for (const [digitado, esperado] of [
+    ["5593984000000", "(93) 98400-0000"],
+    ["+55 93 98400-0000", "(93) 98400-0000"],
+    ["55999990000", "(55) 99999-0000"],
+  ]) {
+    test(`digitando ${digitado} tecla por tecla envia ${esperado}`, async ({
+      page,
+    }) => {
+      const envios = await ateOContato(page);
+
+      await campo(page).pressSequentially(digitado);
+
+      await conferirEnvio(page, envios, esperado);
+    });
+  }
+
+  test("corrige dígitos no meio sem o cursor pular para o fim", async ({
+    page,
+  }) => {
+    const envios = await ateOContato(page);
+    await campo(page).pressSequentially("93984000000");
+
+    // depois de "(93) 984": apaga "84" e digita "15"
+    await campo(page).evaluate((el: HTMLInputElement) =>
+      el.setSelectionRange(8, 8),
+    );
+    for (const tecla of ["Backspace", "Backspace", "1", "5"]) {
+      await campo(page).press(tecla);
+    }
+
+    await conferirEnvio(page, envios, "(93) 91500-0000");
+  });
+});
+
 test.describe("menus", () => {
   test("Consórcios > Pesado seleciona a aba do simulador", async ({ page }) => {
     await page.setViewportSize(COMPUTADOR);

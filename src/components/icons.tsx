@@ -2,6 +2,7 @@
 // Um único set, mesma linguagem visual em todo o site — sem emojis.
 
 import type { SVGProps } from "react";
+import type { SegmentoId } from "@/lib/tabela";
 
 type IconProps = SVGProps<SVGSVGElement> & { size?: number };
 
@@ -42,14 +43,14 @@ export const IconCar = (p: IconProps) => (
   </Base>
 );
 
+/** Motocicleta vista de lado: rodas, tanque com banco, garfo e guidão. */
 export const IconBike = (p: IconProps) => (
   <Base {...p}>
-    <circle cx="5.5" cy="16.5" r="3.3" />
-    <circle cx="18.5" cy="16.5" r="3.3" />
-    <path d="M5.5 16.5 9 9h4l2.5 4.5" />
-    <path d="M9 9l-1.5-2H5.5" />
-    <path d="M13 9h3.5l2 4.5" />
-    <path d="M12.5 13.5h-4" />
+    <circle cx="5" cy="16" r="3.3" />
+    <circle cx="19" cy="16" r="3.3" />
+    <path d="M2.5 8.5H8c.8 0 1.4-.3 2-.8 1.6-1.4 4.2-1 5.3.8L13 12.5a1 1 0 0 1-.9.5H10a1 1 0 0 1-.8-.4L6.5 10l-4-1.5Z" />
+    <path d="m5 16 4.3-3.3" />
+    <path d="M19 16 15.5 6.5 14 5h-2.5" />
   </Base>
 );
 
@@ -66,14 +67,6 @@ export const IconTruck = (p: IconProps) => (
 export const IconCheck = (p: IconProps) => (
   <Base {...p}>
     <path d="m4.5 12.5 4.5 4.5 10.5-11" />
-  </Base>
-);
-
-export const IconPercent = (p: IconProps) => (
-  <Base {...p}>
-    <line x1="19" y1="5" x2="5" y2="19" />
-    <circle cx="7.5" cy="7.5" r="2.5" />
-    <circle cx="16.5" cy="16.5" r="2.5" />
   </Base>
 );
 
@@ -121,14 +114,6 @@ export const IconSpark = (p: IconProps) => (
   </Base>
 );
 
-export const IconTrophy = (p: IconProps) => (
-  <Base {...p}>
-    <path d="M7 4.5h10v4a5 5 0 0 1-10 0v-4Z" />
-    <path d="M7 6H4.5v1.5A3 3 0 0 0 7 10.4M17 6h2.5v1.5A3 3 0 0 1 17 10.4" />
-    <path d="M12 13.5V17M9 20h6M10 17h4v3h-4z" />
-  </Base>
-);
-
 export const IconMenu = (p: IconProps) => (
   <Base {...p}>
     <path d="M4 7h16M4 12h16M4 17h16" />
@@ -144,18 +129,6 @@ export const IconX = (p: IconProps) => (
 export const IconPlus = (p: IconProps) => (
   <Base {...p}>
     <path d="M12 5v14M5 12h14" />
-  </Base>
-);
-
-export const IconArrowRight = (p: IconProps) => (
-  <Base {...p}>
-    <path d="M5 12h14M13 6l6 6-6 6" />
-  </Base>
-);
-
-export const IconStar = (p: IconProps) => (
-  <Base {...p}>
-    <path d="M12 4l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z" />
   </Base>
 );
 
@@ -221,12 +194,10 @@ export const IconWhatsApp = ({ size = 24, ...p }: IconProps) => (
   </svg>
 );
 
-// Registry por id — usado onde a escolha do ícone vem de dados (ex.: segmentos).
-export const iconById = {
-  home: IconHome,
-  car: IconCar,
-  bike: IconBike,
-  truck: IconTruck,
-} as const;
-
-export type IconId = keyof typeof iconById;
+/** Ícone de cada segmento: o mesmo no simulador e no formulário final. */
+export const ICONE_DO_SEGMENTO: Record<SegmentoId, typeof IconCar> = {
+  automovel: IconCar,
+  imovel: IconHome,
+  moto: IconBike,
+  pesado: IconTruck,
+};

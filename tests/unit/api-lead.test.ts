@@ -572,6 +572,26 @@ describe("POST /api/lead: limite por IP", () => {
     expect(fetchFalso).toHaveBeenCalledTimes(5);
   });
 
+  it("registra a recusa por limite só com o segmento, sem dados pessoais", async () => {
+    // o beforeEach já trocou console.warn por um dublê
+    const aviso = vi.mocked(console.warn);
+    const contato = JSON.stringify({
+      ...valido,
+      segmento: "pesado",
+      email: "maria@exemplo.com",
+    });
+    for (let i = 0; i < 5; i++) {
+      await de({ "x-real-ip": "203.0.113.1" }, contato);
+    }
+    expect(aviso).not.toHaveBeenCalled();
+
+    expect(await de({ "x-real-ip": "203.0.113.1" }, contato)).toEqual(LIMITADO);
+
+    expect(aviso.mock.calls).toEqual([
+      ["[LEAD] limite de envios atingido", { segmento: "Pesado" }],
+    ]);
+  });
+
   it("conta cada IP separadamente", async () => {
     await vezes(5, "203.0.113.1");
     await vezes(5, "203.0.113.2");

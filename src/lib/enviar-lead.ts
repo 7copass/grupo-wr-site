@@ -7,21 +7,67 @@ import type { SegmentoId } from "@/lib/tabela";
 // Maior que o limite que o servidor dá à API de WhatsApp (12s).
 const TEMPO_LIMITE_MS = 15_000;
 
-/** (00) 0000-0000 ou (00) 00000-0000, com no máximo 11 dígitos. */
-export function mascaraTelefone(v: string): string {
-  let d = v.replace(/\D/g, "");
-  // Número colado ou preenchido com o código do país (+55). O que começa com
-  // "(" já passou pela máscara: ali o 55 é o DDD e o excesso é só cortado.
-  if (d.length > 11 && d.startsWith("55") && !v.startsWith("(")) {
-    d = d.slice(2);
-  }
-  d = d.slice(0, 11);
-
+/** (00) 0000-0000 ou (00) 00000-0000, para até 11 dígitos. */
+function formatarNacional(d: string): string {
   if (d.length <= 2) return d;
   const ddd = `(${d.slice(0, 2)})`;
   if (d.length <= 6) return `${ddd} ${d.slice(2)}`;
   const corte = d.length <= 10 ? 6 : 7;
   return `${ddd} ${d.slice(2, corte)}-${d.slice(corte)}`;
+}
+
+/**
+ * Máscara do campo de telefone. Como roda a cada tecla, não pode jogar fora
+ * dígitos de quem ainda está digitando o número com o código do país (+55):
+ * completo, ele vira o número nacional; pela metade, o 55 continua à vista.
+ *
+ * Limite: um fixo digitado com 55 e sem "+" não se distingue de um número do
+ * DDD 55 com dígitos a mais, e o excesso é cortado.
+ */
+export function mascaraTelefone(v: string): string {
+  let d = v.replace(/\D/g, "");
+  const comecaCom55 = "55".startsWith(d.slice(0, 2));
+  const digitandoComMais = v.startsWith("+") && comecaCom55 && d.length < 12;
+  // 55 + DDD + 9...: celular a um dígito de ficar completo. Fica sem o "+" para
+  // que, apagado esse dígito, um número do DDD 55 volte ao formato normal.
+  const celularPelaMetade = d.length === 12 && /^55[1-9]{2}9/.test(d);
+
+  if (digitandoComMais || celularPelaMetade) {
+    const pais = (digitandoComMais ? "+" : "") + d.slice(0, 2);
+    return d.length > 2 ? `${pais} ${formatarNacional(d.slice(2))}` : pais;
+  }
+
+  // O que começa com "(" e um dígito já passou pela máscara: ali o 55 é o DDD e
+  // o excesso é só cortado.
+  if (d.length > 11 && d.startsWith("55") && !/^\(\d/.test(v)) {
+    d = d.slice(2);
+  }
+  return formatarNacional(d.slice(0, 11));
+}
+
+/** Recebe o valor já mascarado: DDD e número, sem código do país pela metade. */
+export function telefoneCompleto(v: string): boolean {
+  const digitos = v.replace(/\D/g, "").length;
+  return !v.startsWith("+") && digitos >= 10 && digitos <= 11;
+}
+
+/**
+ * Escreve o valor mascarado no campo. Quem edita no meio continua com o cursor
+ * depois da mesma quantidade de dígitos, em vez de ser jogado para o fim.
+ */
+export function escreverNoCampo(campo: HTMLInputElement, novo: string): void {
+  const { value, selectionStart } = campo;
+  if (value === novo) return;
+  campo.value = novo; // leva o cursor para o fim
+  if (selectionStart === null || selectionStart >= value.length) return;
+
+  let faltam = value.slice(0, selectionStart).replace(/\D/g, "").length;
+  let posicao = 0;
+  while (faltam > 0 && posicao < novo.length) {
+    if (/\d/.test(novo[posicao])) faltam -= 1;
+    posicao += 1;
+  }
+  campo.setSelectionRange(posicao, posicao);
 }
 
 export type DadosLead = {

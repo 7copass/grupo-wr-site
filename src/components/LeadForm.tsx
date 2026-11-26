@@ -3,27 +3,15 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   enviarLead,
+  escreverNoCampo,
   mascaraTelefone,
+  telefoneCompleto,
   type ResultadoEnvio,
 } from "@/lib/enviar-lead";
 import { AVISO_NOME_INVALIDO, validarNome } from "@/lib/nome";
 import { whatsappLink } from "@/lib/site";
 import { SEGMENTOS, type SegmentoId } from "@/lib/tabela";
-import {
-  IconBike,
-  IconCar,
-  IconCheck,
-  IconHome,
-  IconTruck,
-  IconWhatsApp,
-} from "./icons";
-
-const ICONES: Record<SegmentoId, typeof IconCar> = {
-  automovel: IconCar,
-  imovel: IconHome,
-  moto: IconBike,
-  pesado: IconTruck,
-};
+import { ICONE_DO_SEGMENTO, IconCheck, IconWhatsApp } from "./icons";
 
 // "erro" inclui o tempo esgotado: não dá para afirmar que o contato não chegou.
 const AVISOS_DE_FALHA = {
@@ -54,7 +42,7 @@ export default function LeadForm() {
   const nomeValido = validarNome(nome) !== null;
   // Preenchido, mas com algo que a API recusa: pede um aviso próprio.
   const nomeRecusado = nome.trim().length >= 2 && !nomeValido;
-  const telefoneValido = telefone.replace(/\D/g, "").length >= 10;
+  const telefoneValido = telefoneCompleto(telefone);
   const mostrarInvalido =
     estado === "invalido" && !(nomeValido && telefoneValido);
   const falha = estado === "nao_entregue" || estado === "erro" ? estado : null;
@@ -132,7 +120,7 @@ export default function LeadForm() {
         <legend className={classeRotulo}>O que você quer conquistar?</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {SEGMENTOS.map((s) => {
-            const Icone = ICONES[s.id];
+            const Icone = ICONE_DO_SEGMENTO[s.id];
             const marcado = segmento === s.id;
             return (
               <label
@@ -194,7 +182,11 @@ export default function LeadForm() {
             required
             placeholder="(00) 00000-0000"
             value={telefone}
-            onChange={(e) => setTelefone(mascaraTelefone(e.target.value))}
+            onChange={(e) => {
+              const valor = mascaraTelefone(e.target.value);
+              escreverNoCampo(e.target, valor);
+              setTelefone(valor);
+            }}
             aria-invalid={mostrarInvalido && !telefoneValido}
             aria-describedby={
               mostrarInvalido && !telefoneValido && !nomeRecusado

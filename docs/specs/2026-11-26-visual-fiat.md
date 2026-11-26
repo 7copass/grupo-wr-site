@@ -50,6 +50,8 @@ Zip `WhatsApp Unknown 2026-11-26 at 11.46.52.zip` (1536x1024 cada):
 
 - "Simular <modelo>" leva ao simulador com Automóvel marcado e guarda o modelo.
 - "Simular agora" só funciona com valor e prazo escolhidos; senão mostra aviso.
+  Em Imóvel e Moto não há tabela oficial, então só o valor é exigido e o prazo
+  aparece como "A combinar com o consultor".
 - Depois de simular: mostra a parcela e pede nome + WhatsApp.
 - O envio usa `/api/lead` e a mensagem no WhatsApp inclui tipo, modelo (se houver),
   crédito, prazo, parcela e origem.

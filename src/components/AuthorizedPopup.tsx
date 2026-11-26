@@ -6,6 +6,12 @@ import { IconShield, IconX } from "./icons";
 
 const AUTO_CLOSE_MS = 5000;
 
+// Só o pop-up usa estas animações. Os 5s da barra acompanham AUTO_CLOSE_MS.
+const ANIMACOES = `
+@keyframes popup-entrada { from { opacity: 0; transform: translateY(18px); } }
+@keyframes popup-contagem { to { transform: scaleX(0); } }
+`;
+
 // Mesma ordem/arquivos da seção "Marcas Parceiras".
 const brands = [
   { src: "/brands/fiat.png", alt: "Fiat Consórcio", w: 480, h: 320 },
@@ -54,37 +60,44 @@ export default function AuthorizedPopup() {
         if (e.target === e.currentTarget) setOpen(false);
       }}
     >
-      <div className="panel panel-glow reveal relative w-full max-w-md overflow-hidden p-6 sm:p-8">
+      <style>{ANIMACOES}</style>
+      {/* max-h-full: em telas baixas o conteúdo rola dentro da caixa. */}
+      <div className="secao-escura relative max-h-full w-full max-w-md animate-[popup-entrada_0.6s_ease_both] overflow-y-auto rounded-2xl border p-6 shadow-2xl motion-reduce:animate-none sm:p-8">
         {/* barra de progresso do fechamento automático */}
-        <div className="absolute inset-x-0 top-0 h-1 bg-wr-border">
-          <div className="wr-countdown-bar h-full bg-wr-red" />
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-1.5 bg-white/10"
+        >
+          <div className="h-full origin-left animate-[popup-contagem_5s_linear_forwards] bg-fiat motion-reduce:animate-none" />
         </div>
 
         <button
           type="button"
           onClick={() => setOpen(false)}
           aria-label="Fechar"
-          className="absolute right-4 top-5 flex h-8 w-8 items-center justify-center rounded-full text-wr-silver-500 transition-colors hover:text-white"
+          className="absolute right-3 top-4 flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/10 hover:text-white"
         >
-          <IconX size={18} />
+          <IconX size={20} />
         </button>
 
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-wr-red/15 text-wr-red">
+        <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-fiat">
           <IconShield size={26} />
         </div>
 
         <h2
           id="authorized-popup-title"
-          className="mt-4 text-xl font-extrabold text-white sm:text-2xl"
+          className="mt-4 text-2xl font-extrabold"
         >
-          Somos revendedores <span className="red-text">autorizados</span>
+          Somos revendedores <span className="text-fiat">autorizados</span>
         </h2>
-        <p className="mt-2 text-sm leading-relaxed text-wr-silver-500">
+        <span className="risco" aria-hidden="true" />
+        <p className="mt-4 text-sm leading-relaxed text-white/75">
           O Grupo WR é revendedor autorizado das administradoras de consórcio
           Fiat, Volkswagen, Yamaha, Embracon e Âncora. Negocie com segurança.
         </p>
 
-        <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-wr-border bg-wr-panel/60 px-4 py-3">
+        {/* Fundo escuro obrigatório: os PNGs têm halo escuro ao redor. */}
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 rounded-lg border bg-grafite px-4 py-3">
           {brands.map((b) => (
             <Image
               key={b.src}
@@ -92,7 +105,7 @@ export default function AuthorizedPopup() {
               alt={b.alt}
               width={b.w}
               height={b.h}
-              className="h-7 w-auto object-contain opacity-90"
+              className="h-7 w-auto object-contain"
             />
           ))}
         </div>
@@ -101,7 +114,7 @@ export default function AuthorizedPopup() {
           ref={closeBtnRef}
           type="button"
           onClick={() => setOpen(false)}
-          className="btn btn-red mt-6 w-full px-6 py-3 text-sm"
+          className="btn btn-red mt-6 w-full px-6 py-3"
         >
           OK, entendi
         </button>

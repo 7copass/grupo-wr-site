@@ -1,92 +1,116 @@
 "use client";
 
-import { useState } from "react";
-import { segments } from "@/lib/plans";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import {
+  enviarLead,
+  mascaraTelefone,
+  type ResultadoEnvio,
+} from "@/lib/enviar-lead";
 import { whatsappLink } from "@/lib/site";
-import { iconById, IconCheck, IconWhatsApp } from "./icons";
+import { SEGMENTOS, type SegmentoId } from "@/lib/tabela";
+import {
+  IconBike,
+  IconCar,
+  IconCheck,
+  IconHome,
+  IconTruck,
+  IconWhatsApp,
+} from "./icons";
 
-type Props = {
-  variant?: "compact" | "full";
-  origem?: string;
-  defaultSegment?: string;
-  defaultCredito?: string;
+const ICONES: Record<SegmentoId, typeof IconCar> = {
+  automovel: IconCar,
+  imovel: IconHome,
+  moto: IconBike,
+  pesado: IconTruck,
 };
 
-function maskPhone(v: string) {
-  const d = v.replace(/\D/g, "").slice(0, 11);
-  if (d.length <= 2) return d;
-  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
-  if (d.length <= 10)
-    return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
-  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
-}
+// "erro" inclui o tempo esgotado: não dá para afirmar que o contato não chegou.
+const AVISOS_DE_FALHA = {
+  nao_entregue: "Não conseguimos entregar seus dados à nossa equipe agora.",
+  erro: "Não foi possível confirmar o envio dos seus dados.",
+};
 
-export default function LeadForm({
-  variant = "full",
-  origem = "landing",
-  defaultSegment = "imovel",
-  defaultCredito = "",
-}: Props) {
+type Estado = "preenchendo" | "invalido" | "enviando" | ResultadoEnvio;
+
+const classeRotulo = "mb-1.5 block text-sm font-bold";
+// 16px no campo: abaixo disso o iPhone dá zoom ao focar.
+const classeCampo =
+  "w-full rounded-lg border-2 border-transparent bg-creme px-4 py-3 text-base text-tinta placeholder:text-tinta/60 aria-invalid:border-fiat";
+
+export default function LeadForm() {
   const [nome, setNome] = useState("");
   const [telefone, setTelefone] = useState("");
   const [email, setEmail] = useState("");
-  const [segmento, setSegmento] = useState(defaultSegment);
-  const [status, setStatus] = useState<"idle" | "loading" | "ok" | "error">(
-    "idle"
-  );
+  const [segmento, setSegmento] = useState<SegmentoId>("automovel");
+  const [estado, setEstado] = useState<Estado>("preenchendo");
+  // O estado só muda na próxima renderização; a trava vale na hora.
+  const emEnvio = useRef(false);
+  const campoNome = useRef<HTMLInputElement>(null);
+  const campoTelefone = useRef<HTMLInputElement>(null);
+  const tituloSucesso = useRef<HTMLHeadingElement>(null);
+  const id = useId();
 
-  const compact = variant === "compact";
+  const nomeValido = nome.trim().length >= 2;
+  const telefoneValido = telefone.replace(/\D/g, "").length >= 10;
+  const mostrarInvalido =
+    estado === "invalido" && !(nomeValido && telefoneValido);
+  const falha = estado === "nao_entregue" || estado === "erro" ? estado : null;
+  const idAviso = `${id}-aviso`;
 
-  async function handleSubmit(e: React.FormEvent) {
+  const mensagem = `Olá! Sou ${nome.trim()} e quero simular um consórcio de ${
+    SEGMENTOS.find((s) => s.id === segmento)?.label
+  } com o Grupo WR.`;
+
+  // O formulário some no sucesso: o foco vai para a confirmação.
+  useEffect(() => {
+    if (estado === "entregue") tituloSucesso.current?.focus();
+  }, [estado]);
+
+  async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (nome.trim().length < 2 || telefone.replace(/\D/g, "").length < 10) {
-      setStatus("error");
+    if (emEnvio.current) return;
+    if (!nomeValido || !telefoneValido) {
+      setEstado("invalido");
+      (nomeValido ? campoTelefone : campoNome).current?.focus();
       return;
     }
-    setStatus("loading");
-    const payload = {
-      nome,
+
+    emEnvio.current = true;
+    setEstado("enviando");
+    const resultado = await enviarLead({
+      nome: nome.trim(),
       telefone,
-      email,
+      email: email.trim() || undefined,
       segmento,
-      credito: defaultCredito,
-      origem,
-    };
-    try {
-      const res = await fetch("/api/lead", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) throw new Error("fail");
-      setStatus("ok");
-    } catch {
-      setStatus("error");
-    }
+      origem: "cta-final",
+    });
+    emEnvio.current = false;
+    setEstado(resultado);
   }
 
-  if (status === "ok") {
-    const msg = `Olá! Sou ${nome} e quero simular um consórcio de ${
-      segments.find((s) => s.id === segmento)?.label ?? segmento
-    } com o Grupo WR.`;
+  if (estado === "entregue") {
     return (
-      <div className="text-center py-4">
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-wr-red/15 text-wr-red">
+      <div className="py-6 text-center">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-lg bg-fiat">
           <IconCheck size={28} />
         </div>
-        <h3 className="text-xl font-extrabold text-white">
-          Recebemos seu contato, {nome.split(" ")[0]}!
+        <h3
+          ref={tituloSucesso}
+          tabIndex={-1}
+          className="break-words text-2xl font-extrabold focus:outline-none"
+        >
+          Recebemos seu contato, {nome.trim().split(/\s+/)[0]}!
         </h3>
-        <p className="mt-2 text-sm text-wr-silver-500">
+        <p className="mt-2 text-white/75">
           Nossa equipe vai falar com você em instantes. Quer adiantar?
         </p>
         <a
-          href={whatsappLink(msg)}
+          href={whatsappLink(mensagem)}
           target="_blank"
           rel="noopener noreferrer"
-          className="btn btn-red mt-5 px-6 py-3 text-sm"
+          className="btn btn-red mt-5 px-6 py-3"
         >
-          <IconWhatsApp size={17} />
+          <IconWhatsApp size={18} />
           Falar no WhatsApp agora
         </a>
       </div>
@@ -94,81 +118,147 @@ export default function LeadForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3" noValidate>
-      {!compact && (
-        <p className="eyebrow mb-1">Simulação gratuita e sem compromisso</p>
-      )}
-      <div className={compact ? "space-y-3" : "grid gap-3 sm:grid-cols-2"}>
-        <input
-          className="field"
-          placeholder="Seu nome"
-          value={nome}
-          onChange={(e) => setNome(e.target.value)}
-          aria-label="Nome"
-        />
-        <input
-          className="field"
-          placeholder="WhatsApp (00) 00000-0000"
-          value={telefone}
-          onChange={(e) => setTelefone(maskPhone(e.target.value))}
-          inputMode="tel"
-          aria-label="WhatsApp"
-        />
-      </div>
+    // method="post": se alguém enviar antes de o script carregar, os dados
+    // pessoais não vão parar na URL.
+    <form onSubmit={enviar} method="post" noValidate className="space-y-4">
+      <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/75">
+        Simulação gratuita e sem compromisso
+      </p>
 
-      {!compact && (
-        <input
-          className="field"
-          placeholder="Seu melhor e-mail (opcional)"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          inputMode="email"
-          aria-label="E-mail"
-        />
-      )}
-
-      <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-wr-silver-500">
-          O que você quer conquistar?
-        </label>
+      <fieldset className="min-w-0">
+        <legend className={classeRotulo}>O que você quer conquistar?</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {segments.map((s) => {
-            const Icon = iconById[s.icon];
-            const active = segmento === s.id;
+          {SEGMENTOS.map((s) => {
+            const Icone = ICONES[s.id];
+            const marcado = segmento === s.id;
             return (
-              <button
+              <label
                 key={s.id}
-                type="button"
-                onClick={() => setSegmento(s.id)}
-                className={`flex items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 text-sm font-semibold transition ${
-                  active
-                    ? "border-wr-red bg-wr-red/10 text-white"
-                    : "border-wr-border text-wr-silver-500 hover:border-wr-silver-500"
+                className={`relative flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border px-2 py-3 text-sm font-bold transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-white ${
+                  marcado ? "border-fiat bg-fiat" : "hover:bg-white/10"
                 }`}
               >
-                <Icon size={17} />
+                <input
+                  type="radio"
+                  name={`${id}-segmento`}
+                  value={s.id}
+                  checked={marcado}
+                  onChange={() => setSegmento(s.id)}
+                  className="sr-only"
+                />
+                <Icone size={24} />
                 {s.label}
-              </button>
+              </label>
             );
           })}
         </div>
+      </fieldset>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor={`${id}-nome`} className={classeRotulo}>
+            Nome
+          </label>
+          <input
+            ref={campoNome}
+            id={`${id}-nome`}
+            name="name"
+            autoComplete="name"
+            required
+            maxLength={80}
+            placeholder="Seu nome"
+            value={nome}
+            onChange={(e) => setNome(e.target.value)}
+            aria-invalid={mostrarInvalido && !nomeValido}
+            aria-describedby={
+              mostrarInvalido && !nomeValido ? idAviso : undefined
+            }
+            className={classeCampo}
+          />
+        </div>
+        <div>
+          <label htmlFor={`${id}-telefone`} className={classeRotulo}>
+            WhatsApp
+          </label>
+          {/* Sem maxLength: cortaria um número colado antes da máscara. */}
+          <input
+            ref={campoTelefone}
+            id={`${id}-telefone`}
+            name="tel"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel-national"
+            required
+            placeholder="(00) 00000-0000"
+            value={telefone}
+            onChange={(e) => setTelefone(mascaraTelefone(e.target.value))}
+            aria-invalid={mostrarInvalido && !telefoneValido}
+            aria-describedby={
+              mostrarInvalido && !telefoneValido ? idAviso : undefined
+            }
+            className={classeCampo}
+          />
+        </div>
       </div>
 
-      {status === "error" && (
-        <p className="text-sm text-wr-red">
+      <div>
+        <label htmlFor={`${id}-email`} className={classeRotulo}>
+          E-mail (opcional)
+        </label>
+        <input
+          id={`${id}-email`}
+          name="email"
+          type="email"
+          autoComplete="email"
+          maxLength={120}
+          placeholder="Seu melhor e-mail"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className={classeCampo}
+        />
+      </div>
+
+      {mostrarInvalido && (
+        <p
+          id={idAviso}
+          role="alert"
+          className="rounded-lg border border-fiat bg-fiat/15 p-3 text-sm font-semibold"
+        >
           Preencha seu nome e um WhatsApp válido para continuar.
         </p>
       )}
 
+      {falha && (
+        <div className="rounded-lg border border-fiat bg-fiat/15 p-4">
+          <p role="alert" className="text-sm font-semibold">
+            {AVISOS_DE_FALHA[falha]} Envie a mensagem pronta pelo WhatsApp ou
+            tente de novo.
+          </p>
+          <a
+            href={whatsappLink(mensagem)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-contorno-claro mt-3 w-full px-4 py-3 text-sm"
+          >
+            <IconWhatsApp size={18} />
+            Enviar pelo WhatsApp
+          </a>
+        </div>
+      )}
+
       <button
         type="submit"
-        disabled={status === "loading"}
-        className="btn btn-red w-full px-6 py-3.5 text-base disabled:opacity-60"
+        disabled={estado === "enviando"}
+        className="btn btn-red w-full px-6 py-4 text-lg disabled:opacity-60"
       >
-        {status === "loading" ? "Enviando..." : "Quero simular agora"}
+        {estado === "enviando"
+          ? "Enviando..."
+          : falha
+            ? "Tentar de novo"
+            : "Quero simular agora"}
       </button>
 
-      <p className="text-center text-[11px] leading-relaxed text-wr-silver-500">
+      <p className="text-center text-xs leading-relaxed text-white/70">
         Ao enviar, você concorda em ser contatado pelo Grupo WR. Não enviamos
         spam. Seus dados estão seguros.
       </p>

@@ -5,6 +5,39 @@ Gerado pela skill `setup-inicial:relatorio-didatico`.
 
 <!-- novas entradas abaixo desta linha -->
 
+## 2026-11-26 · Onda 3: simulador, formulário e correções de segurança
+
+### ✅ O que foi feito
+- **Simulador novo**: abas, listas de valor e prazo, parcela exata da tabela e pedido de nome e WhatsApp. Imóvel e Moto mostram "Parcela sob consulta".
+- **Se o envio falhar**: a tela avisa e oferece o botão que abre o WhatsApp com a mensagem pronta, em vez de mostrar sucesso.
+- **Formulário final, rodapé e pop-up** no visual novo.
+- **Envio de contatos protegido** contra outros sites, excesso de envios e links no nome.
+
+### 🧪 Como foi testado
+- 214 testes novos (unidade e API, sem envio real); suíte completa: 616 passando, 0 falhando em 2 rodadas.
+- Checagem de tipos, lint (agora sem erros) e build passaram.
+
+### 🔒 Segurança
+- Revisão independente achou 3 problemas na API (envio vindo de outros sites, sem limite de volume, links no nome e e-mail). Os 3 foram corrigidos com testes.
+- Nenhum segredo encontrado no histórico do git.
+- **Em aberto**: o limite de envios vale por servidor; a proteção forte é uma regra no Firewall da Vercel. Não há proteção contra robôs. Os links de Política de Privacidade e de Cookies não levam a lugar nenhum.
+
+### 🤖 Quem fez
+| Tarefa | Agente | Modelo | Observação |
+|---|---|---|---|
+| T7 | executor | sonnet | de primeira |
+| T9b | executor | sonnet | de primeira |
+| T11 | executor | sonnet | correções da revisão |
+| Revisão da API | revisor-seguranca | opus | 3 achados confirmados |
+
+### 📦 Commits
+- `1b7b9a1` fix: bloqueia envio de outros sites, limita volume e recusa links em /api/lead (T11)
+- `0ec1ef2` feat: simulador por listas com parcela da tabela e captura de contato (T7)
+- `9085735` feat: formulário final, rodapé e pop-up no visual novo (T9b)
+
+### ➡️ Próximos passos
+- Onda 4: montar a página, limpar o código antigo, validar o nome também na tela e testar o caminho completo no navegador.
+
 ## 2026-11-26 · Onda 2: seções do visual novo e envio de contatos
 
 ### ✅ O que foi feito

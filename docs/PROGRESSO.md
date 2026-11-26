@@ -5,6 +5,34 @@ Gerado pela skill `setup-inicial:relatorio-didatico`.
 
 <!-- novas entradas abaixo desta linha -->
 
+## 2026-11-26 · Fechamento: correções das revisões finais
+
+### ✅ O que foi feito
+- **Telefone com +55**: digitar o número com o código do país não gera mais um telefone errado.
+- **Sem contato em dobro** quando a pessoa muda a simulação durante o envio.
+- **Ícone de moto** redesenhado e código sem uso removido.
+
+### 🧪 Como foi testado
+- 110 testes de unidade novos e 4 E2E novos; suíte: 789 de unidade e 25 E2E passando, 0 falhando.
+- Tipos e lint passaram; `npm audit --omit=dev` sem vulnerabilidades.
+
+### 🔒 Segurança
+- Revisão final: nenhuma vulnerabilidade confirmada.
+- **Em aberto**: criar regra de limite de envios no Firewall da Vercel; um domínio de uma letra (ex.: `x.com`) ainda passa no campo nome; faltam as páginas de privacidade e cookies; telefone fixo digitado com 55 e sem "+" ainda sai errado.
+
+### 🤖 Quem fez
+| Tarefa | Agente | Modelo | Observação |
+|---|---|---|---|
+| Revisão de código | revisor-codigo | opus | aprovado com ajustes |
+| Revisão de segurança | revisor-seguranca | opus | 0 confirmados |
+| T13 | executor | sonnet | de primeira |
+
+### 📦 Commits
+- `376df4e` fix: telefone com DDI, envio duplicado, ícone de moto e limpeza (T13)
+
+### ➡️ Próximos passos
+- Gerar o link de prévia e aguardar a aprovação do cliente antes de publicar na `main`.
+
 ## 2026-11-26 · Onda 4: página montada no visual Fiat
 
 ### ✅ O que foi feito

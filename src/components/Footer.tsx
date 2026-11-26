@@ -30,7 +30,8 @@ export default function Footer() {
     <footer className="secao-escura border-t bg-[#0f0f0f]">
       {/* A folga embaixo impede o botão flutuante de cobrir os últimos links. */}
       <div className="container-wr pt-14 pb-24">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr]">
+        {/* A coluna de contato tem a largura do conteúdo: o e-mail não quebra. */}
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_max-content]">
           <div>
             <Logo />
             <p className="mt-4 max-w-xs text-sm text-white/70">
@@ -74,7 +75,9 @@ export default function Footer() {
               </li>
               <li className="flex items-center gap-2.5">
                 <IconMail size={16} className="shrink-0 text-fiat" />
-                <span className="min-w-0 break-all">{site.email}</span>
+                <span className="min-w-0 break-all lg:whitespace-nowrap lg:break-normal">
+                  {site.email}
+                </span>
               </li>
               <li className="flex items-center gap-2.5">
                 <IconPin size={16} className="shrink-0 text-fiat" />

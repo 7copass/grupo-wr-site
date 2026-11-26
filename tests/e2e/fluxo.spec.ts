@@ -412,6 +412,9 @@ test.describe("montagem da página", () => {
     const email = page
       .getByRole("contentinfo")
       .getByText("grupowrconsorcios@gmail.com");
+    // Outros sistemas desenham a mesma fonte um pouco mais larga (o CI em Linux
+    // quebrava aqui). O espaçamento extra reproduz essa folga em qualquer máquina.
+    await email.evaluate((el) => (el.style.letterSpacing = "0.5px"));
 
     const linhas = await email.evaluate(
       (el) =>

@@ -1,29 +1,25 @@
 import type { Metadata } from "next";
-import { Sora, Inter } from "next/font/google";
+import { Figtree } from "next/font/google";
 import "./globals.css";
 
-const sora = Sora({
-  variable: "--font-display",
-  subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
-  display: "swap",
-});
-
-const inter = Inter({
+// Família única para texto e títulos, em fonte variável (pesos 300 a 900).
+// `--font-display` aponta para `--font-body` em globals.css.
+const figtree = Figtree({
   variable: "--font-body",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
+const titulo = "Grupo WR | Consórcio Fiat";
+const descricao =
+  "Compare opções de crédito e parcelas com o Grupo WR e planeje a compra do seu próximo Fiat por consórcio.";
+
 export const metadata: Metadata = {
-  title: "Grupo WR | Realizando sonhos com planejamento",
-  description:
-    "Conquiste seu imóvel, carro ou moto com o consórcio do Grupo WR. Sem juros, sem entrada e com parcelas que cabem no seu bolso. Simule agora.",
+  title: titulo,
+  description: descricao,
   openGraph: {
-    title: "Grupo WR | Consórcio inteligente",
-    description:
-      "Realize seus sonhos com planejamento. Consórcio de imóvel, carro e moto sem juros e sem entrada.",
+    title: titulo,
+    description: descricao,
     type: "website",
     locale: "pt_BR",
   },
@@ -33,10 +29,9 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pt-BR">
-      <body className={`${sora.variable} ${inter.variable} antialiased`}>
-        {children}
-      </body>
+    // A variável da fonte fica no <html>: é onde o tema (:root) a resolve.
+    <html lang="pt-BR" className={figtree.variable}>
+      <body className="antialiased">{children}</body>
     </html>
   );
 }
